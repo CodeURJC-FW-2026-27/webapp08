@@ -180,6 +180,27 @@ function validateTrip(body, driver, file, isEdit = false, currentTripId = null) 
     return null; // No validation errors
 }
 
+// Reads page, type and search from the query string and returns that page of drivers (filtered in Mongo)
+async function getDriversPage(query) {
+    const page = Math.max(parseInt(query.page) || 1, 1);
+
+    const { drivers, totalPages } = await board.getDriversPaginated({
+        vehicle: query.type,
+        search: query.search,
+        page
+    });
+
+    const nextPage = page < totalPages ? page + 1 : null;
+    return { drivers, nextPage, totalPages };
+}
+
+// Renders a view to an HTML string
+function renderToString(req, view, data) {
+    return new Promise((resolve, reject) => {
+        req.app.render(view, data, (error, html) => error ? reject(error) : resolve(html));
+    });
+}
+
 //-------------- Drivers ----------------
 
 router.get('/', async (req, res) => {
@@ -215,6 +236,18 @@ router.get('/', async (req, res) => {
         type: type,
         search: search
     });
+});
+
+// Returns the next page of driver cards as HTML for the infinite scroll
+router.get('/api/drivers', async (req, res) => {
+    try {
+        const { drivers, nextPage } = await getDriversPage(req.query);
+        const cards = await Promise.all(drivers.map(driver => renderToString(req, 'driverCard', driver)));
+        return res.json({ html: cards.join(''), nextPage });
+    } catch (error) {
+        console.error('Error loading drivers page:', error);
+        return res.status(500).json({ error: 'No se han podido cargar más conductores.' });
+    }
 });
 
 router.get('/newdriver', (req, res) => {
