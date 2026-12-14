@@ -58,6 +58,40 @@ function confirmAction(message, confirmText = 'Aceptar', title = 'Confirmar') {
     return showModal({ title, message, confirmText, cancelText: 'Cancelar' });
 }
 
+//-------------- Server requests ----------------
+
+// Sends a request to the server and returns the parsed JSON (or null); throws an Error with a user-facing message.
+// Usage:
+//   try {
+//       const data = await apiRequest(url, { method: 'DELETE' });
+//       ...
+//   } catch (error) {
+//       showError(error.message);
+//   }
+async function apiRequest(url, { method = 'GET', body = null, useSpinner = true } = {}) {
+    if (useSpinner) showSpinner();
+
+    try {
+        let response;
+        try {
+            // No Content-Type header: the browser sets it (with boundary) for FormData
+            response = await fetch(url, { method, body });
+        } catch {
+            throw new Error('No se ha podido conectar con el servidor.');
+        }
+
+        const isJson = response.headers.get('Content-Type')?.includes('application/json');
+        const data = isJson ? await response.json() : null;
+
+        if (!response.ok) {
+            throw new Error(data?.error || 'Ha ocurrido un error inesperado. Inténtalo de nuevo.');
+        }
+        return data;
+    } finally {
+        if (useSpinner) hideSpinner();
+    }
+}
+
 //-------------- Init ----------------
 
 document.addEventListener('DOMContentLoaded', () => {
