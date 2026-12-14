@@ -18,7 +18,7 @@
 
                                 <div class="d-flex flex-row justify-content-center gap-2 mt-3 flex-wrap">
                                     <button type="button" class="btn btn-success" onclick="window.location.href='/editdriver/{{driver._id}}'">Editar</button>
-                                    <button type="button" class="btn btn-danger" onclick="window.location.href='/delete/{{driver._id}}'">Eliminar</button>
+                                    <button type="button" id="delete-driver-btn" class="btn btn-danger" data-driver-id="{{driver._id}}" data-driver-name="{{driver.name}}">Eliminar</button>
                                     <button type="button" class="btn btn-primary" onclick="window.location.href='/'">Volver a la Página Principal</button>
                                 </div>
                             </section>

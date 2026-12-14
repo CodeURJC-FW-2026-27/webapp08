@@ -167,8 +167,34 @@ function initInfiniteScroll() {
     }
 }
 
+//-------------- Delete driver ----------------
+
+// Deletes the driver from the detail page after confirmation and goes back to the main page
+function initDeleteDriver() {
+    const button = document.getElementById('delete-driver-btn');
+    if (!button) return;
+
+    button.addEventListener('click', async () => {
+        const { driverId, driverName } = button.dataset;
+
+        const confirmed = await confirmAction(
+            `¿Seguro que quieres eliminar a ${driverName}? Se borrarán también sus viajes.`,
+            'Eliminar'
+        );
+        if (!confirmed) return;
+
+        try {
+            await apiRequest(`/driver/${driverId}`, { method: 'DELETE' });
+            window.location.href = '/';
+        } catch (error) {
+            showError(error.message);
+        }
+    });
+}
+
 //-------------- Init ----------------
 
 document.addEventListener('DOMContentLoaded', () => {
     initInfiniteScroll();
+    initDeleteDriver();
 });

@@ -40,6 +40,12 @@ export async function getDriverByName(name) {
     });
 }
 
+// True if any driver or trip still uses this image file
+export async function isImageInUse(filename) {
+    const count = await drivers.countDocuments({ $or: [{ image: filename }, { 'trips.image': filename }] }, { limit: 1 });
+    return count > 0;
+}
+
 export async function updateDriver(driver) {
     const { id, ...fieldsToUpdate } = driver;
     return await drivers.updateOne(

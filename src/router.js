@@ -96,6 +96,21 @@ async function deleteUploadedImage(filename) {
     }
 }
 
+// Deletes the images of a removed driver and its trips, keeping those still used by other drivers
+async function deleteDriverImages(driver) {
+    const images = new Set([driver.image, ...(driver.trips ?? []).map(trip => trip.image)]);
+    for (const image of images) {
+        if (image && !(await board.isImageInUse(image))) {
+            await deleteUploadedImage(image);
+        }
+    }
+}
+
+// True if the value is a valid MongoDB ObjectId (24 hexadecimal characters)
+function isValidId(id) {
+    return typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id);
+}
+
 // Removes the file uploaded with the request, if any (used when the request fails)
 async function removeUploadedFile(req) {
     if (req.file) {
@@ -340,21 +355,29 @@ router.post('/newdriver', upload.single('image'), async (req, res) => {
     }
 });
 
-router.get('/delete/:id', async (req, res) => {
-    const id = req.params.id;
+// Deletes a driver, its trips and their images (called with AJAX from the detail page)
+router.delete('/driver/:id', async (req, res) => {
+    const { id } = req.params;
+
+    if (!isValidId(id)) {
+        return res.status(400).json({ error: 'Identificador de conductor no válido.' });
+    }
 
     try {
-        await board.deleteDriver(id);
+        // mongodb driver v4: findOneAndDelete returns { value: deletedDocument | null }
+        const { value: driver } = await board.deleteDriver(id);
 
-        return renderConfirmation(res, {
-            title: 'Conductor eliminado',
-            message: 'El perfil del conductor ha sido eliminado correctamente.',
-            nextUrl: '/',
-            buttonText: 'Volver a la página principal'
-        });
+        if (!driver) {
+            return res.status(404).json({ error: 'Conductor no encontrado.' });
+        }
+
+        // The driver is already deleted: an image cleanup failure is only logged
+        await deleteDriverImages(driver).catch(error => console.error('Error deleting driver images:', error));
+
+        return res.status(200).json({ message: 'Conductor eliminado correctamente.' });
     } catch (error) {
         console.error('Error deleting driver:', error);
-        return renderError(res, 500, 'Ha ocurrido un problema y no se ha podido eliminar al conductor.', `/detail/${id}`, 'Volver al perfil del conductor');
+        return res.status(500).json({ error: 'Ha ocurrido un problema y no se ha podido eliminar al conductor.' });
     }
 });
 
