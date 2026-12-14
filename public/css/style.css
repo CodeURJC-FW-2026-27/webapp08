@@ -270,3 +270,20 @@ body, html {
     color: #ffffff; 
     border-color: #c69500;
 }
+/* Global loading overlay (#appSpinner), above Bootstrap modals (z-index 1055) */
+.app-spinner-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    background-color: rgba(0, 0, 0, 0.5);
+}
+
+.app-spinner-overlay .spinner-border {
+    width: 3rem;
+    height: 3rem;
+    /* Slower rotation than Bootstrap's default (0.75s) */
+    --bs-spinner-animation-speed: 1.5s;
+}
