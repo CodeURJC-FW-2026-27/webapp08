@@ -203,38 +203,17 @@ function renderToString(req, view, data) {
 
 //-------------- Drivers ----------------
 
+// Renders only the first page; the next ones are loaded by the infinite scroll (GET /api/drivers)
 router.get('/', async (req, res) => {
-    const type = req.query.type;
-    const search = req.query.search;
-    const page = parseInt(req.query.page) || 1;
-
-    const { drivers, totalPages } = await board.getDriversPaginated({
-        vehicle: type,
-        search,
-        page
-    });
-
-    const prevPage = page > 1 ? page - 1 : null;
-    const nextPage = page < totalPages ? page + 1 : null;
-
-    const pagesArray = [];
-    for (let i = 1; i <= totalPages; i++) {
-        pagesArray.push({
-            pageNumber: i,
-            isCurrent: i === page,
-            type: type,
-            search: search
-        });
-    }
+    const { type, search } = req.query;
+    const { drivers, nextPage } = await getDriversPage({ ...req.query, page: 1 });
 
     res.render('main', {
         pageTittle: 'Welcome - CarMe',
         filter: drivers,
-        prevPage: prevPage,
-        nextPage: nextPage,
-        pages: pagesArray,
-        type: type,
-        search: search
+        nextPage,
+        type,
+        search
     });
 });
 

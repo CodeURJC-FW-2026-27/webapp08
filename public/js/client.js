@@ -92,8 +92,83 @@ async function apiRequest(url, { method = 'GET', body = null, useSpinner = true 
     }
 }
 
+//-------------- Infinite scroll ----------------
+
+// Minimum time (ms) the "loading more" spinner stays visible
+const MIN_LOADING_TIME = 800;
+
+// Resolves after the given milliseconds
+function wait(ms) {
+    return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+// Loads the next pages of drivers on the main page when the user scrolls near the end of the grid
+function initInfiniteScroll() {
+    const grid = document.getElementById('drivers-grid');
+    const sentinel = document.getElementById('scroll-sentinel');
+    if (!grid || !sentinel) return;
+
+    const spinner = document.getElementById('scroll-spinner');
+    const noMoreDrivers = document.getElementById('no-more-drivers');
+    const { type, search } = grid.dataset;
+    let nextPage = grid.dataset.nextPage || null;
+    let loading = false;
+
+    const observer = new IntersectionObserver(entries => {
+        if (entries[0].isIntersecting) loadNextPage();
+    }, { rootMargin: '200px' });
+
+    // Stops observing and tells the user there are no more drivers
+    function finish() {
+        observer.disconnect();
+        noMoreDrivers.classList.remove('d-none');
+    }
+
+    async function loadNextPage() {
+        if (!nextPage || loading) return;
+        loading = true;
+        spinner.classList.remove('d-none');
+
+        const params = new URLSearchParams({ page: nextPage });
+        if (type) params.set('type', type);
+        if (search) params.set('search', search);
+
+        try {
+            // Waits at least MIN_LOADING_TIME so the spinner is visible even when the server answers instantly
+            const [data] = await Promise.all([
+                apiRequest('/api/drivers?' + params, { useSpinner: false }),
+                wait(MIN_LOADING_TIME)
+            ]);
+            grid.insertAdjacentHTML('beforeend', data.html);
+            nextPage = data.nextPage;
+        } catch (error) {
+            nextPage = null;
+            observer.disconnect();
+            showError(error.message);
+            return;
+        } finally {
+            loading = false;
+            spinner.classList.add('d-none');
+        }
+
+        if (!nextPage) {
+            finish();
+        } else {
+            // Observe again so the callback runs if the sentinel is still visible (e.g. on tall screens)
+            observer.unobserve(sentinel);
+            observer.observe(sentinel);
+        }
+    }
+
+    if (nextPage) {
+        observer.observe(sentinel);
+    } else {
+        finish();
+    }
+}
+
 //-------------- Init ----------------
 
 document.addEventListener('DOMContentLoaded', () => {
-    // Feature init functions are called here
+    initInfiniteScroll();
 });

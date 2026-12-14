@@ -284,6 +284,10 @@ body, html {
 .app-spinner-overlay .spinner-border {
     width: 3rem;
     height: 3rem;
-    /* Slower rotation than Bootstrap's default (0.75s) */
+}
+
+/* Slower rotation than Bootstrap's default (0.75s) for the global and infinite scroll spinners */
+.app-spinner-overlay .spinner-border,
+#scroll-spinner {
     --bs-spinner-animation-speed: 1.5s;
 }

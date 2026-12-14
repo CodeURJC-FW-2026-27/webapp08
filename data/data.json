@@ -511,5 +511,218 @@
         "intercommunity": true
       }
     ]
+  },
+  {
+    "name": "Lucía Fernández",
+    "community": "Madrid",
+    "vehicle": "Eco",
+    "puntuation": 4.6,
+    "availableSpots": 4,
+    "availability": true,
+    "image": "lucia_fernandez.jpg",
+    "experience": 7,
+    "trips": [
+      {
+        "image": "madrid_segovia.jpg",
+        "title": "Madrid - Segovia",
+        "origin": "Estación de Chamartín, Madrid",
+        "destination": "Acueducto de Segovia, Segovia",
+        "dateHour": "15/01/2027 09:00",
+        "price": 9,
+        "intercommunity": true
+      },
+      {
+        "image": "madrid_toledo.jpg",
+        "title": "Madrid - Toledo",
+        "origin": "Plaza Elíptica, Madrid",
+        "destination": "Plaza de Zocodover, Toledo",
+        "dateHour": "22/01/2027 10:30",
+        "price": 8,
+        "intercommunity": true
+      }
+    ]
+  },
+  {
+    "name": "Javier Moreno",
+    "community": "Andalucia",
+    "vehicle": "Normal",
+    "puntuation": 4.1,
+    "availableSpots": 3,
+    "availability": true,
+    "image": "javier_moreno.jpg",
+    "experience": 4,
+    "trips": [
+      {
+        "image": "sevilla_cadiz.jpg",
+        "title": "Sevilla - Cádiz",
+        "origin": "Estación de Santa Justa, Sevilla",
+        "destination": "Playa de la Caleta, Cádiz",
+        "dateHour": "18/01/2027 08:30",
+        "price": 11,
+        "intercommunity": false
+      },
+      {
+        "image": "granada_malaga.jpg",
+        "title": "Granada - Málaga",
+        "origin": "Estación de Autobuses, Granada",
+        "destination": "Puerto de Málaga, Málaga",
+        "dateHour": "25/01/2027 17:00",
+        "price": 10,
+        "intercommunity": false
+      }
+    ]
+  },
+  {
+    "name": "Marta Iglesias",
+    "community": "Galicia",
+    "vehicle": "Eco",
+    "puntuation": 4.9,
+    "availableSpots": 2,
+    "availability": false,
+    "image": "marta_iglesias.jpg",
+    "experience": 10,
+    "trips": [
+      {
+        "image": "santiago_coruna.jpg",
+        "title": "Santiago - A Coruña",
+        "origin": "Praza do Obradoiro, Santiago de Compostela",
+        "destination": "Torre de Hércules, A Coruña",
+        "dateHour": "20/01/2027 11:00",
+        "price": 7,
+        "intercommunity": false
+      },
+      {
+        "image": "vigo_pontevedra.jpg",
+        "title": "Vigo - Pontevedra",
+        "origin": "Estación de Urzaiz, Vigo",
+        "destination": "Praza da Ferrería, Pontevedra",
+        "dateHour": "27/01/2027 09:15",
+        "price": 5,
+        "intercommunity": false
+      }
+    ]
+  },
+  {
+    "name": "Andrés Domínguez",
+    "community": "Cataluña",
+    "vehicle": "XL",
+    "puntuation": 3.9,
+    "availableSpots": 6,
+    "availability": true,
+    "image": "andres_dominguez.jpg",
+    "experience": 3,
+    "trips": [
+      {
+        "image": "barcelona_girona.jpg",
+        "title": "Barcelona - Girona",
+        "origin": "Estació de Sants, Barcelona",
+        "destination": "Catedral de Girona, Girona",
+        "dateHour": "16/01/2027 08:00",
+        "price": 12,
+        "intercommunity": false
+      }
+    ]
+  },
+  {
+    "name": "Elena Navarro",
+    "community": "Vasco",
+    "vehicle": "Eco",
+    "puntuation": 4.3,
+    "availableSpots": 4,
+    "availability": true,
+    "image": "elena_navarro.jpg",
+    "experience": 6,
+    "trips": [
+      {
+        "image": "bilbao_santander.jpg",
+        "title": "Bilbao - Santander",
+        "origin": "Estación de Abando, Bilbao",
+        "destination": "Palacio de la Magdalena, Santander",
+        "dateHour": "19/01/2027 10:00",
+        "price": 9,
+        "intercommunity": true
+      },
+      {
+        "image": "bilbao_vitoria.jpg",
+        "title": "Bilbao - Vitoria",
+        "origin": "Termibus, Bilbao",
+        "destination": "Plaza de la Virgen Blanca, Vitoria-Gasteiz",
+        "dateHour": "26/01/2027 18:30",
+        "price": 7,
+        "intercommunity": false
+      }
+    ]
+  },
+  {
+    "name": "Sergio Castillo",
+    "community": "Madrid",
+    "vehicle": "Luxury",
+    "puntuation": 5.0,
+    "availableSpots": 3,
+    "availability": true,
+    "image": "sergio_castillo.jpg",
+    "experience": 12,
+    "trips": [
+      {
+        "image": "madrid_escorial.jpg",
+        "title": "Madrid - El Escorial",
+        "origin": "Intercambiador de Moncloa, Madrid",
+        "destination": "Real Monasterio de El Escorial, San Lorenzo de El Escorial",
+        "dateHour": "17/01/2027 09:45",
+        "price": 15,
+        "intercommunity": false
+      }
+    ]
+  },
+  {
+    "name": "Paula Romero",
+    "community": "Valencia",
+    "vehicle": "Normal",
+    "puntuation": 3.5,
+    "availableSpots": 4,
+    "availability": true,
+    "image": "paula_romero.jpg",
+    "experience": 2,
+    "trips": [
+      {
+        "image": "valencia_alicante.jpg",
+        "title": "Valencia - Alicante",
+        "origin": "Estación del Norte, Valencia",
+        "destination": "Castillo de Santa Bárbara, Alicante",
+        "dateHour": "21/01/2027 08:00",
+        "price": 14,
+        "intercommunity": false
+      },
+      {
+        "image": "valencia_cuenca.jpg",
+        "title": "Valencia - Cuenca",
+        "origin": "Estación de Autobuses, Valencia",
+        "destination": "Casas Colgadas, Cuenca",
+        "dateHour": "28/01/2027 10:00",
+        "price": 13,
+        "intercommunity": true
+      }
+    ]
+  },
+  {
+    "name": "Diego Herrera",
+    "community": "Asturias",
+    "vehicle": "Eco",
+    "puntuation": 4.0,
+    "availableSpots": 5,
+    "availability": false,
+    "image": "diego_herrera.jpg",
+    "experience": 8,
+    "trips": [
+      {
+        "image": "lugo_oviedo.jpg",
+        "title": "Lugo - Oviedo",
+        "origin": "Muralla de Lugo, Lugo",
+        "destination": "Catedral de Oviedo, Oviedo",
+        "dateHour": "23/01/2027 12:00",
+        "price": 16,
+        "intercommunity": true
+      }
+    ]
   }
 ]
