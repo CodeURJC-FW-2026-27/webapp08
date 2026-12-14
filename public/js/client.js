@@ -192,9 +192,42 @@ function initDeleteDriver() {
     });
 }
 
+//-------------- Delete trip ----------------
+
+// Deletes a trip from the detail page after confirmation and removes its card without reloading
+function initDeleteTrip() {
+    const tripsList = document.getElementById('trips-list');
+    if (!tripsList) return;
+
+    // Event delegation: one listener for every delete button, including trips added later
+    tripsList.addEventListener('click', async event => {
+        const button = event.target.closest('.delete-trip-btn');
+        if (!button) return;
+
+        const tripColumn = button.closest('[data-trip-id]');
+        const { tripId } = tripColumn.dataset;
+        const { driverId } = tripsList.dataset;
+        const tripTitle = tripColumn.querySelector('h3')?.textContent ?? 'este viaje';
+
+        const confirmed = await confirmAction(`¿Seguro que quieres eliminar el viaje "${tripTitle}"?`, 'Eliminar');
+        if (!confirmed) return;
+
+        try {
+            await apiRequest(`/driver/${driverId}/trip/${tripId}`, { method: 'DELETE' });
+            tripColumn.remove();
+            if (!tripsList.querySelector('[data-trip-id]')) {
+                document.getElementById('no-trips').classList.remove('d-none');
+            }
+        } catch (error) {
+            showError(error.message);
+        }
+    });
+}
+
 //-------------- Init ----------------
 
 document.addEventListener('DOMContentLoaded', () => {
     initInfiniteScroll();
     initDeleteDriver();
+    initDeleteTrip();
 });

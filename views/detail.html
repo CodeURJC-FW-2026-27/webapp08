@@ -26,9 +26,9 @@
                     </div>
 
                     <h2 class="text-center mb-3 text-dark">Viajes disponibles</h2>
-                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
+                    <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" id="trips-list" data-driver-id="{{driver._id}}">
                         {{#driver.trips}}
-                        <div class="col d-flex">
+                        <div class="col d-flex" data-trip-id="{{_id}}">
                             <article class="card h-100 w-100 p-4 text-center d-flex flex-column justify-content-between">
                                 <div>
                                     <img src="/image/{{image}}" alt="{{title}}" class="card-img-top rounded mb-3" style="height: 150px; object-fit: cover;">
@@ -41,14 +41,12 @@
                                 </div>
                                 <div class="d-flex justify-content-center gap-2">
                                     <button type="button" class="btn btn-success px-3" onclick="window.location.href='/edittrip/{{_id}}/{{driverId}}'">Editar</button>
-                                    <button type="button" class="btn btn-danger px-3" onclick="window.location.href='/deletetrip/{{_id}}/{{driverId}}'">Eliminar</button>
+                                    <button type="button" class="btn btn-danger px-3 delete-trip-btn">Eliminar</button>
                                 </div>
                             </article>
                         </div>
                         {{/driver.trips}}
-                        {{^driver.trips}}
-                        <p class="text-center w-100">Este conductor todavía no tiene viajes.</p>
-                        {{/driver.trips}}
+                        <p id="no-trips" class="text-center w-100 {{#driver.trips.length}}d-none{{/driver.trips.length}}">Este conductor todavía no tiene viajes.</p>
                     </div>
 
                     <!-- Add new trip form -->

@@ -96,13 +96,18 @@ async function deleteUploadedImage(filename) {
     }
 }
 
+// Deletes an image only if no driver or trip uses it anymore (trip images can be shared)
+async function deleteImageIfUnused(image) {
+    if (image && !(await board.isImageInUse(image))) {
+        await deleteUploadedImage(image);
+    }
+}
+
 // Deletes the images of a removed driver and its trips, keeping those still used by other drivers
 async function deleteDriverImages(driver) {
     const images = new Set([driver.image, ...(driver.trips ?? []).map(trip => trip.image)]);
     for (const image of images) {
-        if (image && !(await board.isImageInUse(image))) {
-            await deleteUploadedImage(image);
-        }
+        await deleteImageIfUnused(image);
     }
 }
 
@@ -461,22 +466,38 @@ router.post('/newtrip', upload.single('tripImage'), async (req, res) => {
     }
 });
 
-router.get('/deletetrip/:tripId/:driverId', async (req, res) => {
-    const { tripId, driverId } = req.params;
+// Deletes a trip of a driver and its image (called with AJAX from the detail page)
+router.delete('/driver/:driverId/trip/:tripId', async (req, res) => {
+    const { driverId, tripId } = req.params;
+
+    if (!isValidId(driverId) || !isValidId(tripId)) {
+        return res.status(400).json({ error: 'Identificador de conductor o de viaje no válido.' });
+    }
 
     try {
-        await board.deleteTrip(driverId, tripId);
+        const driver = await board.getDriver(driverId);
+        if (!driver) {
+            return res.status(404).json({ error: 'Conductor no encontrado.' });
+        }
 
-        return renderConfirmation(res, {
-            title: 'Viaje eliminado',
-            message: 'El viaje ha sido eliminado con éxito.',
-            nextUrl: `/detail/${driverId}`,
-            buttonText: 'Volver al perfil del conductor'
-        });
+        const trip = driver.trips?.find(t => t._id.toString() === tripId);
+        if (!trip) {
+            return res.status(404).json({ error: 'Viaje no encontrado.' });
+        }
 
+        const result = await board.deleteTrip(driverId, tripId);
+        // Another request may have deleted it after we read the driver
+        if (result.modifiedCount === 0) {
+            return res.status(404).json({ error: 'Viaje no encontrado.' });
+        }
+
+        // The trip is already deleted: an image cleanup failure is only logged
+        await deleteImageIfUnused(trip.image).catch(error => console.error('Error deleting trip image:', error));
+
+        return res.status(200).json({ message: 'Viaje eliminado correctamente.' });
     } catch (error) {
         console.error('Error deleting trip:', error);
-        return renderError(res, 500, 'No se pudo eliminar el viaje.', `/detail/${driverId}`, 'Volver al perfil');
+        return res.status(500).json({ error: 'No se ha podido eliminar el viaje.' });
     }
 });
 
