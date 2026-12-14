@@ -1,6 +1,7 @@
 import express from 'express';
 import multer from 'multer';
 import fs from 'node:fs/promises';
+import path from 'node:path';
 import * as board from './board.js';
 
 const router = express.Router();
@@ -83,10 +84,22 @@ function renderError(res, status, message, backUrl = '/', buttonText = 'Volver a
     });
 }
 
+// Deletes an image from the uploads folder, ignoring it if it no longer exists
+async function deleteUploadedImage(filename) {
+    if (!filename) return;
+    try {
+        await fs.unlink(path.join(board.UPLOADS_FOLDER, filename));
+    } catch (error) {
+        if (error.code !== 'ENOENT') {
+            console.error('Error deleting image file:', error);
+        }
+    }
+}
+
 // Removes the file uploaded with the request, if any (used when the request fails)
 async function removeUploadedFile(req) {
     if (req.file) {
-        await fs.unlink(req.file.path);
+        await deleteUploadedImage(req.file.filename);
     }
 }
 
@@ -263,14 +276,27 @@ router.get('/detail/:id', async (req, res) => {
 router.post('/newdriver', upload.single('image'), async (req, res) => {
     const isEdit = Boolean(req.body.driverId);
     const currentID = req.body.driverId ? req.body.driverId.trim() : '';
-    const formUrl = isEdit ? `/editdriver/${currentID}` : '/newdriver';
 
     try {
         const validationError = await validateDriver(req.body, isEdit, currentID, req.file);
 
         if (validationError) {
             await removeUploadedFile(req);
-            return renderError(res, 400, validationError, formUrl, 'Volver al formulario');
+            return res.status(400).json({ error: validationError });
+        }
+
+        // When editing, the old image is deleted if it is replaced or removed
+        const removeImage = req.body.removeImage === 'true';
+        let finalImage = req.body.oldImage || null;
+
+        if (req.file) {
+            finalImage = req.file.filename;
+            if (isEdit) {
+                await deleteUploadedImage(req.body.oldImage);
+            }
+        } else if (isEdit && removeImage) {
+            await deleteUploadedImage(req.body.oldImage);
+            finalImage = null;
         }
 
         const driverData = {
@@ -281,32 +307,24 @@ router.post('/newdriver', upload.single('image'), async (req, res) => {
             experience: parseInt(req.body.experience),
             availableSpots: parseInt(req.body.AvailableSpots),
             availability: req.body.Availability === 'on',
-            image: req.file ? req.file.filename : req.body.oldImage
+            image: finalImage
         };
 
         if (isEdit) {
             driverData.id = currentID;
             await board.updateDriver(driverData);
-            return renderConfirmation(res, {
-                title: 'Conductor actualizado',
-                message: 'El conductor ha sido actualizado con éxito.',
-                nextUrl: `/detail/${currentID}`,
-                buttonText: 'Ver detalle del conductor'
-            });
+            return res.status(200).json({ redirectUrl: `/detail/${currentID}` });
         }
 
         const result = await board.addDriver(driverData);
-        return renderConfirmation(res, {
-            title: 'Conductor creado',
-            message: 'El conductor ha sido creado con éxito.',
-            nextUrl: `/detail/${result.insertedId.toString()}`,
-            buttonText: 'Ver detalle del conductor'
-        });
+        return res.status(200).json({ redirectUrl: `/detail/${result.insertedId.toString()}` });
 
     } catch (error) {
         console.error('Error processing driver data:', error);
         await removeUploadedFile(req);
-        return renderError(res, 500, 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.', formUrl, 'Volver al formulario', 'Error del servidor');
+        return res.status(500).json({
+            error: 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.'
+        });
     }
 });
 
