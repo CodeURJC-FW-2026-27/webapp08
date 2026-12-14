@@ -1,9 +1,4 @@
-import express from 'express';
-import { MongoClient,ObjectId } from 'mongodb';
-
-
-const router = express.Router();
-export default router;
+import { MongoClient, ObjectId } from 'mongodb';
 
 const client = new MongoClient('mongodb://localhost:27017');
 
@@ -70,15 +65,6 @@ export async function addTrip(driverId, trip) {
 export async function getTripsByDriverId(driverId) {
     const driver = await drivers.findOne({ _id: new ObjectId(driverId) });
     return driver?.trips ?? [];
-}
-
-
-export async function getTrip(tripId) {
-    const driver = await drivers.findOne(
-        { 'trips._id': new ObjectId(tripId) },
-        { projection: { 'trips.$': 1 } }
-    );
-    return driver?.trips?.[0] ?? null;
 }
 
 

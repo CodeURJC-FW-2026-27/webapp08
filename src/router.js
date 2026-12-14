@@ -1,20 +1,21 @@
 import express from 'express';
 import multer from 'multer';
-import * as board from './board.js';
 import fs from 'node:fs/promises';
-import path from 'node:path';
+import * as board from './board.js';
 
 const router = express.Router();
 export default router;
 
 const upload = multer({
-    dest: 'uploads/',
+    dest: board.UPLOADS_FOLDER,
     fileFilter: (req, file, cb) => cb(null, file.mimetype.startsWith('image/'))
 });
 
 const COMMUNITIES = ['Andalucia', 'Cataluña', 'Madrid', 'Valencia', 'Galicia', 'Murcia', 'Vasco',
     'Navarra', 'Extremadura', 'Canarias', 'Baleares', 'Ceuta', 'Melilla', 'Asturias', 'Cantabria'];
 const VEHICLES = ['Normal', 'XL', 'Eco', 'Luxury'];
+
+//-------------- Helpers ----------------
 
 async function validateDriver(body, isEdit, currentID, file) {
     const name = body.DriverName ? body.DriverName.trim() : '';
@@ -42,13 +43,13 @@ async function validateDriver(body, isEdit, currentID, file) {
     if (!/^[A-ZÁÉÍÓÚÑ]/.test(name)) {
         return "El nombre debe comenzar con una letra mayúscula.";
     }
-    if (isNaN(punctuation) || punctuation < 0 || punctuation > 5) {
+    if (punctuation < 0 || punctuation > 5) {
         return "La puntuación debe ser un número entre 0 y 5.";
     }
-    if (isNaN(experience) || experience < 0) {
+    if (experience < 0) {
         return "La experiencia debe ser un número no negativo.";
     }
-    if (isNaN(availableSpots) || availableSpots < 1 || availableSpots > 8) {
+    if (availableSpots < 1 || availableSpots > 8) {
         return "Los asientos disponibles deben ser un número entre 1 y 8.";
     }
 
@@ -80,6 +81,13 @@ function renderError(res, status, message, backUrl = '/', buttonText = 'Volver a
         backUrl,
         buttonText
     });
+}
+
+// Removes the file uploaded with the request, if any (used when the request fails)
+async function removeUploadedFile(req) {
+    if (req.file) {
+        await fs.unlink(req.file.path);
+    }
 }
 
 // Validates a text field of a trip (title, origin, destination)
@@ -148,7 +156,7 @@ function validateTrip(body, driver, file, isEdit = false, currentTripId = null) 
     const formattedDate = formatDateHour(dateTime);
     const duplicate = (driver.trips || []).some(trip => {
         const tripIdStr = trip._id ? trip._id.toString() : '';
-        if (isEdit && tripIdStr === currentTripId) return false; // Skip the current trip when editing  
+        if (isEdit && tripIdStr === currentTripId) return false; // Skip the current trip when editing
         return trip.origin.toLowerCase() === origin.toLowerCase() &&
             trip.destination.toLowerCase() === destination.toLowerCase() &&
             trip.dateHour === formattedDate;
@@ -159,28 +167,15 @@ function validateTrip(body, driver, file, isEdit = false, currentTripId = null) 
     return null; // No validation errors
 }
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+//-------------- Drivers ----------------
 
 router.get('/', async (req, res) => {
-
-    const tipo = req.query.tipo;
+    const type = req.query.type;
     const search = req.query.search;
     const page = parseInt(req.query.page) || 1;
 
     const { drivers, totalPages } = await board.getDriversPaginated({
-        vehicle: tipo,
+        vehicle: type,
         search,
         page
     });
@@ -193,7 +188,7 @@ router.get('/', async (req, res) => {
         pagesArray.push({
             pageNumber: i,
             isCurrent: i === page,
-            tipo: tipo,
+            type: type,
             search: search
         });
     }
@@ -204,38 +199,16 @@ router.get('/', async (req, res) => {
         prevPage: prevPage,
         nextPage: nextPage,
         pages: pagesArray,
-        tipo: tipo,
+        type: type,
         search: search
     });
 });
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 router.get('/newdriver', (req, res) => {
     res.render('newdriver', {
         pageTittle: 'New driver - CarMe'
     });
 });
-
-
-
-
-
-
 
 router.get('/editdriver/:id', async (req, res) => {
     try {
@@ -250,21 +223,14 @@ router.get('/editdriver/:id', async (req, res) => {
         res.render('newdriver', {
             pageTittle: 'Edit driver - CarMe',
             driver: driver,
-            selectedCommunity: {[driver.community]: true},
-            selectedVehicle: {[driver.vehicle]: true}
+            selectedCommunity: { [driver.community]: true },
+            selectedVehicle: { [driver.vehicle]: true }
         });
     } catch (error) {
         console.error('Error loading driver:', error);
         return renderError(res, 500, 'Ocurrió un error mientras se cargaban los datos del conductor. Por favor, inténtelo de nuevo más tarde.');
     }
 });
-
-
-
-
-
-
-
 
 router.get('/detail/:id', async (req, res) => {
     const driverId = req.params.id;
@@ -293,91 +259,76 @@ router.get('/detail/:id', async (req, res) => {
     }
 });
 
-
-
-
-
-
-router.post('/newtrip', upload.single('tripImage'), async (req, res) => {
-    const driverId = req.body.driverId;
-    const detailUrl = `/detail/${driverId}`;
+// Creates a new driver, or updates an existing one when the form sends driverId
+router.post('/newdriver', upload.single('image'), async (req, res) => {
+    const isEdit = Boolean(req.body.driverId);
+    const currentID = req.body.driverId ? req.body.driverId.trim() : '';
+    const formUrl = isEdit ? `/editdriver/${currentID}` : '/newdriver';
 
     try {
-        const driver = await board.getDriver(driverId);
-
-        if (!driver) {
-            if (req.file) {
-                await fs.unlink(req.file.path);
-            }
-            return renderError(res, 404, 'Conductor no encontrado.');
-        }
-
-        const validationError = validateTrip(req.body, driver, req.file);
+        const validationError = await validateDriver(req.body, isEdit, currentID, req.file);
 
         if (validationError) {
-            if (req.file) {
-                await fs.unlink(req.file.path);
-            }
-            return renderError(res, 400, validationError, detailUrl, 'Volver al perfil del conductor');
+            await removeUploadedFile(req);
+            return renderError(res, 400, validationError, formUrl, 'Volver al formulario');
         }
 
-        const trip = {
-            image: req.file.filename,
-            title: req.body.tripTitle.trim(),
-            origin: req.body.tripOrigin.trim(),
-            destination: req.body.tripDestination.trim(),
-            dateHour: formatDateHour(req.body.tripDateTime),
-            price: parseFloat(req.body.tripPrice),
-            intercommunity: req.body.isIntercommunity === 'on'
+        const driverData = {
+            name: req.body.DriverName.trim(),
+            community: req.body.AutonomousComunity,
+            vehicle: req.body.Cartype,
+            puntuation: parseFloat(req.body.puntuation),
+            experience: parseInt(req.body.experience),
+            availableSpots: parseInt(req.body.AvailableSpots),
+            availability: req.body.Availability === 'on',
+            image: req.file ? req.file.filename : req.body.oldImage
         };
 
-        await board.addTrip(driverId, trip);
+        if (isEdit) {
+            driverData.id = currentID;
+            await board.updateDriver(driverData);
+            return renderConfirmation(res, {
+                title: 'Conductor actualizado',
+                message: 'El conductor ha sido actualizado con éxito.',
+                nextUrl: `/detail/${currentID}`,
+                buttonText: 'Ver detalle del conductor'
+            });
+        }
 
+        const result = await board.addDriver(driverData);
         return renderConfirmation(res, {
-            title: 'Viaje creado',
-            message: 'El viaje ha sido añadido con éxito.',
-            nextUrl: detailUrl,
+            title: 'Conductor creado',
+            message: 'El conductor ha sido creado con éxito.',
+            nextUrl: `/detail/${result.insertedId.toString()}`,
             buttonText: 'Ver detalle del conductor'
         });
 
     } catch (error) {
-        console.error('Error processing trip data:', error);
-        if (req.file) {
-            await fs.unlink(req.file.path);
-        }
-        return renderError(res, 500, 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.', '/', 'Volver a la página principal', 'Error del servidor');
+        console.error('Error processing driver data:', error);
+        await removeUploadedFile(req);
+        return renderError(res, 500, 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.', formUrl, 'Volver al formulario', 'Error del servidor');
     }
 });
 
-
-
-
-
-
-
-
-
-
-
-
-router.get('/deletetrip/:tripId/:driverId', async (req, res) => {
-    const { tripId, driverId } = req.params;
+router.get('/delete/:id', async (req, res) => {
+    const id = req.params.id;
 
     try {
-        await board.deleteTrip(driverId, tripId);
-        
+        await board.deleteDriver(id);
+
         return renderConfirmation(res, {
-            title: 'Viaje eliminado',
-            message: 'El viaje ha sido eliminado con éxito.',
-            nextUrl: `/detail/${driverId}`,
-            buttonText: 'Volver al perfil del conductor'
+            title: 'Conductor eliminado',
+            message: 'El perfil del conductor ha sido eliminado correctamente.',
+            nextUrl: '/',
+            buttonText: 'Volver a la página principal'
         });
-        
     } catch (error) {
-        console.error("Error al borrar el viaje:", error);
-        return renderError(res, 500, 'No se pudo eliminar el viaje.', `/detail/${driverId}`, 'Volver al perfil');
+        console.error('Error deleting driver:', error);
+        return renderError(res, 500, 'Ha ocurrido un problema y no se ha podido eliminar al conductor.', `/detail/${id}`, 'Volver al perfil del conductor');
     }
 });
+
+//-------------- Trips ----------------
 
 router.get('/edittrip/:tripId/:driverId', async (req, res) => {
     const { tripId, driverId } = req.params;
@@ -399,32 +350,35 @@ router.get('/edittrip/:tripId/:driverId', async (req, res) => {
             driverId: driverId
         });
     } catch (error) {
-        console.error('Error al cargar el viaje para editar:', error);
+        console.error('Error loading trip for editing:', error);
         return renderError(res, 500, 'Ocurrió un error al cargar el viaje. Por favor, inténtelo de nuevo más tarde.', `/detail/${driverId}`, 'Volver al perfil del conductor', 'Error del servidor');
     }
 });
 
-router.post('/edittrip', upload.single('tripImage'), async (req, res) => {
+// Creates a new trip, or updates an existing one when the form sends tripId
+router.post('/newtrip', upload.single('tripImage'), async (req, res) => {
     const { driverId, tripId, oldImage } = req.body;
+    const isEdit = Boolean(tripId);
     const detailUrl = `/detail/${driverId}`;
-    const editUrl = `/edittrip/${tripId}/${driverId}`;
+    const formUrl = isEdit ? `/edittrip/${tripId}/${driverId}` : detailUrl;
+    const formButtonText = isEdit ? 'Volver al formulario de edición' : 'Volver al perfil del conductor';
 
     try {
         const driver = await board.getDriver(driverId);
 
         if (!driver) {
-            if (req.file) await fs.unlink(req.file.path);
+            await removeUploadedFile(req);
             return renderError(res, 404, 'Conductor no encontrado.');
         }
 
-        const validationError = validateTrip(req.body, driver, req.file, true, tripId);
+        const validationError = validateTrip(req.body, driver, req.file, isEdit, tripId);
 
         if (validationError) {
-            if (req.file) await fs.unlink(req.file.path);
-            return renderError(res, 400, validationError, editUrl, 'Volver al formulario de edición');
+            await removeUploadedFile(req);
+            return renderError(res, 400, validationError, formUrl, formButtonText);
         }
 
-        const updatedTrip = {
+        const trip = {
             title: req.body.tripTitle.trim(),
             origin: req.body.tripOrigin.trim(),
             destination: req.body.tripDestination.trim(),
@@ -434,164 +388,53 @@ router.post('/edittrip', upload.single('tripImage'), async (req, res) => {
             image: req.file ? req.file.filename : oldImage
         };
 
-        await board.updateTrip(driverId, tripId, updatedTrip);
+        if (isEdit) {
+            await board.updateTrip(driverId, tripId, trip);
+        } else {
+            await board.addTrip(driverId, trip);
+        }
 
         return renderConfirmation(res, {
-            title: 'Viaje actualizado',
-            message: 'El viaje ha sido actualizado con éxito.',
+            title: isEdit ? 'Viaje actualizado' : 'Viaje creado',
+            message: isEdit ? 'El viaje ha sido actualizado con éxito.' : 'El viaje ha sido añadido con éxito.',
             nextUrl: detailUrl,
             buttonText: 'Ver detalle del conductor'
         });
+
     } catch (error) {
-        console.error('Error al actualizar el viaje:', error);
-        if (req.file) await fs.unlink(req.file.path);
-        return renderError(res, 500, 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.', editUrl, 'Volver al formulario de edición', 'Error del servidor');
+        console.error('Error processing trip data:', error);
+        await removeUploadedFile(req);
+        return renderError(res, 500, 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.', formUrl, formButtonText, 'Error del servidor');
     }
 });
 
-
-
-
-
-router.post('/newdriver', upload.single('image'), async (req, res) => {
-    const isEdit = Boolean(req.body.driverId);
-    const currentID = req.body.driverId ? req.body.driverId.trim() : '';
-    const formUrl = isEdit ? `/editdriver/${currentID}` : '/newdriver';
+router.get('/deletetrip/:tripId/:driverId', async (req, res) => {
+    const { tripId, driverId } = req.params;
 
     try {
-        const validationError = await validateDriver(req.body, isEdit, currentID, req.file);
+        await board.deleteTrip(driverId, tripId);
 
-        if (validationError) {
-            if (req.file) {
-                await fs.unlink(req.file.path);
-            }
-
-            return renderError(res, 400, validationError, formUrl, 'Volver al formulario');
-        }
-
-        let finalImage = req.body.oldImage;
-        if (req.file) {
-            finalImage = req.file.filename;
-        }
-
-        const driverData = {
-            name: req.body.DriverName.trim(),
-            community: req.body.AutonomousComunity,
-            vehicle: req.body.Cartype,
-            puntuation: parseFloat(req.body.puntuation),
-            experience: parseInt(req.body.experience),
-            availableSpots: parseInt(req.body.AvailableSpots),
-            availability: req.body.Availability === 'on',
-            image: finalImage
-        };
-
-        if (isEdit) {
-            driverData.id = currentID;
-            await board.updateDriver(driverData);
-            return renderConfirmation(res, {
-                title: 'Conductor actualizado',
-                message: 'El conductor ha sido actualizado con éxito.',
-                nextUrl: `/detail/${currentID}`,
-                buttonText: 'Ver detalle del conductor'
-            });
-        } else {
-            const createdId = await board.addDriver(driverData);
-            const newId = driverData._id || (result && result.insertedId);
-            const targetId = newId ? newId.toString() : '';
-            return renderConfirmation(res, {
-                title: 'Conductor creado',
-                message: 'El conductor ha sido creado con éxito.',
-                nextUrl: `/detail/${targetId}`,
-                buttonText: 'Ver detalle del conductor'
-            });
-        }
-
-    } catch (error) {
-        console.error('Error processing driver data:', error);
-        if (req.file) {
-            await fs.unlink(req.file.path);
-        }
-        return renderError(res, 500, 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.', formUrl, 'Volver al formulario', 'Error del servidor');
-    }
-});     
-
-
-
-
-
-
-router.get('/post/:id/image', async (req, res) => {
-
-    let driver = await board.getDriver(req.params.id);
-
-    res.download(board.UPLOADS_FOLDER + '/' + driver.image);
-
-});
-
-
-
-
-
-
-
-
-
-
-router.get('/trip/:driverId/:tripId/image', async (req, res) => {
-    try {
-        const driver = await board.getDriver(req.params.driverId);
-        const trip = driver?.trips?.find(t => t._id === req.params.tripId);
-
-        if (!trip || !trip.image) {
-            return res.status(404).send('Image not found');
-        }
-
-        const imagePath = trip.image.startsWith('/images/')
-            ? path.resolve('./public', trip.image.slice(1))
-            : path.resolve(board.UPLOADS_FOLDER, trip.image);
-        
-        res.sendFile(imagePath);
-    } catch (error) {
-        console.error('Error retrieving trip image:', error);
-        res.status(500).send('Internal Server Error');
-    }
-});
-
-
-router.get('/delete/:id', async (req, res) => {
-    const id = req.params.id;
-
-    try {
-        await board.deleteDriver(id);
-        
-        // Si todo va bien (Éxito)
         return renderConfirmation(res, {
-            title: 'Conductor eliminado',
-            message: 'El perfil del conductor ha sido eliminado correctamente.',
-            nextUrl: '/',
-            buttonText: 'Volver a la página principal'
+            title: 'Viaje eliminado',
+            message: 'El viaje ha sido eliminado con éxito.',
+            nextUrl: `/detail/${driverId}`,
+            buttonText: 'Volver al perfil del conductor'
         });
+
     } catch (error) {
-        console.error('Error al eliminar el conductor:', error);
-        return renderError(res, 500, 'Ha ocurrido un problema y no se ha podido eliminar al conductor.', `/detail/${id}`, 'Volver al perfil del conductor');
+        console.error('Error deleting trip:', error);
+        return renderError(res, 500, 'No se pudo eliminar el viaje.', `/detail/${driverId}`, 'Volver al perfil');
     }
 });
 
+//-------------- Images ----------------
 
-
-
-
-
-router.get('/post/video', (req, res) => {
-    res.download(board.UPLOADS_FOLDER + '/video.mp4');
-});
-
-router.get('/trip/:id/image', async (req, res) => {
-    const trip = await board.getTrip(req.params.id);
-    res.download(board.UPLOADS_FOLDER + '/' + trip.image);
-});
-
-
+// Serves any uploaded image (drivers and trips) by its file name.
+// The "root" option prevents reading files outside the uploads folder.
 router.get('/image/:name', (req, res) => {
-    res.download(board.UPLOADS_FOLDER + '/' + req.params.name);
+    res.sendFile(req.params.name, { root: board.UPLOADS_FOLDER }, (error) => {
+        if (error && !res.headersSent) {
+            res.status(404).send('Image not found');
+        }
+    });
 });

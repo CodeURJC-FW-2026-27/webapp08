@@ -1,11 +1,11 @@
     {{> header}}
 
-    <div class="presentacion">
-        <video autoplay muted loop playsinline class="video-fondo">
-            <source src="/post/video" type="video/mp4">
+    <div class="hero">
+        <video autoplay muted loop playsinline class="background-video">
+            <source src="/video/background.mp4" type="video/mp4">
         </video>
 
-        <div class="contenido-texto">
+        <div class="hero-text">
             <h1 class="display-1">CarMe</h1>
             <p style="font-size: 40px">Bienvenidos a nuestra web, puedes seleccionar un conductor para iniciar un nuevo viaje</p>
         </div>
@@ -24,7 +24,7 @@
             <div class="col-12 col-sm-6 col-lg-4">
                 <div class="driver-card card">
                     <h3 class="display-6">{{name}}</h3>
-                    <a href="/detail/{{_id}}"><img src="/post/{{_id}}/image" alt="{{name}} image"></a>
+                    <a href="/detail/{{_id}}"><img src="/image/{{image}}" alt="{{name}} image"></a>
                     <ul class="list-unstyled">
                         <li ><strong>Disponibilidad:</strong>{{#availability}}Sí{{/availability}}{{^availability}}No{{/availability}}</li>
                         <li ><strong>Plazas:</strong> {{availableSpots}}</li>
@@ -41,13 +41,13 @@
             
             {{#prevPage}}
             <li class="page-item">
-                <a class="page-link" href="/?page={{prevPage}}{{#tipo}}&tipo={{tipo}}{{/tipo}}{{#search}}&search={{search}}{{/search}}">Anterior</a>
+                <a class="page-link" href="/?page={{prevPage}}{{#type}}&type={{type}}{{/type}}{{#search}}&search={{search}}{{/search}}">Anterior</a>
             </li>
             {{/prevPage}}
 
             {{#pages}}
             <li class="page-item {{#isCurrent}}active{{/isCurrent}}">
-                <a class="page-link" href="/?page={{pageNumber}}{{#tipo}}&tipo={{tipo}}{{/tipo}}{{#search}}&search={{search}}{{/search}}">
+                <a class="page-link" href="/?page={{pageNumber}}{{#type}}&type={{type}}{{/type}}{{#search}}&search={{search}}{{/search}}">
                     {{pageNumber}}
                 </a>
             </li>
@@ -55,7 +55,7 @@
 
             {{#nextPage}}
             <li class="page-item">
-                <a class="page-link" href="/?page={{nextPage}}{{#tipo}}&tipo={{tipo}}{{/tipo}}{{#search}}&search={{search}}{{/search}}">Siguiente</a>
+                <a class="page-link" href="/?page={{nextPage}}{{#type}}&type={{type}}{{/type}}{{#search}}&search={{search}}{{/search}}">Siguiente</a>
             </li>
             {{/nextPage}}
             

@@ -221,7 +221,7 @@ body, html {
     padding: 0;
 }
 
-.presentacion {
+.hero {
     position: relative;
     width: 100%; 
     height: 70vh; 
@@ -234,7 +234,7 @@ body, html {
     overflow: hidden;
 }
 
-.video-fondo {
+.background-video {
     position: absolute;
     top: 0;
     left: 0;
@@ -244,7 +244,7 @@ body, html {
     z-index: 0;
 }
 
-.contenido-texto {
+.hero-text {
     position: relative;
     z-index: 1;
     color: white;
