@@ -208,3 +208,25 @@ It consists on a button that filter the drivers that can be seen on the page dep
 
 #### Video
 https://youtu.be/_vWRWs9w6as
+
+## Assignment 3
+
+➡ **Raúl Martín Sánchez**
+-For this phase of the project, I was responsible for the client-side infrastructure that the AJAX features rely on, and for several of those features. I created `client.js` with a shared modal for success and error messages, a loading spinner and an `apiRequest` helper that wraps `fetch` and shows feedback to the user. I replaced the main page pagination with infinite scroll, adding a `GET /api/drivers` JSON endpoint and a reusable `driverCard` Mustache partial so the server and the client render driver cards the same way. I also implemented driver and trip deletion with AJAX from the detail page, so the page updates without a full reload. Finally, I addressed the review comments from the previous assignment (P23, P24 and P25): I translated the remaining Spanish identifiers to English, removed leftovers from the class examples, merged trip creation and editing into a single handler with a shared form partial, served all uploaded images from a single route and moved static assets to `public/`.
+- **Commits**:
+  - [Add shared modal and loading spinner with client.js](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/563e4af53af77f3549d3bd36da3d0bed50b5a1ee)
+  - [Add apiRequest helper to client.js](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/8d4856c4b79fc4947d4100e1bcc99546a12d6453)
+  - [Add GET /api/drivers and driverCard partial for infinite scroll](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/6c3813bf67ff9be6df9b5a26e7fd57f6b19c9950)
+  - [Replace main page pagination with infinite scroll](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/f72c82a530db8704e5ef97a553fb888c794a5c46)
+  - [Delete drivers with AJAX from the detail page](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/b61bebfee44b096c13910f36ad611633ef3cf485)
+  - [Delete trips with AJAX from the detail page](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/01d3b4fc72001bcb04ce3dc76d09db5a64fe2f35)
+  - [Fix review comments P23, P24 and P25](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/a71373ad49cd6446a5d00fa7d95d3c86b82a04ca)
+- **Files I have worked on:**
+  - `client.js`
+  - `router.js`
+  - `board.js`
+  - `main.html`
+  - `detail.html`
+  - `driverCard.html`
+  - `footer.html`
+  - `style.css`
