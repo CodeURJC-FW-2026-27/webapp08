@@ -224,10 +224,42 @@ function initDeleteTrip() {
     });
 }
 
+//------------ Create / Edit driver -------------
+
+// Submits the create/edit driver form via AJAX, showing a spinner and handling errors in a modal
+function initDriverForm() {
+    const form = document.getElementById('driver-form');
+    if (!form) return;
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        //hook for client-side validation 
+        if (typeof validateDriverForm === 'function' && !validateDriverForm(form)) {
+            return;
+        }
+
+        const formData = new FormaData(form);
+
+        try {
+            const data = await apiRequest(form.action, {
+                method: 'POST',
+                body: formData
+            });
+            window.location.href = data.redirectUrl;
+        } catch (error) {
+            showError(error.message);
+        }
+    });
+}
+
+
+
 //-------------- Init ----------------
 
 document.addEventListener('DOMContentLoaded', () => {
     initInfiniteScroll();
     initDeleteDriver();
     initDeleteTrip();
+    initDriverForm();
 });
