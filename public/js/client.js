@@ -239,16 +239,23 @@ function initDriverForm() {
             return;
         }
 
-        const formData = new FormaData(form);
+        const formData = new FormData(form);
+        showSpinner();
 
         try {
-            const data = await apiRequest(form.action, {
-                method: 'POST',
-                body: formData
-            });
+            const [data] = await Promise.all([
+                apiRequest(form.action, {
+                    method: 'POST',
+                    body: formData,
+                    useSpinner: false
+                }),
+                wait(500)
+            ]);
             window.location.href = data.redirectUrl;
         } catch (error) {
             showError(error.message);
+        } finally {
+            hideSpinner();
         }
     });
 }
