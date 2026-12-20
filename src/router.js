@@ -249,6 +249,27 @@ router.get('/api/drivers', async (req, res) => {
     }
 });
 
+// Checks via AJAX if a driver name already exists (excluding the current driver when editing)
+router.get('/api/drivers/check-name', async (req, res) => {
+    const name = req.query.name ? req.query.name.trim() : '';
+    const excludeId = req.query.excludeId ? req.query.excludeId.trim() : '';
+
+    if (!name) {
+        return res.json({ exists: false });
+    }
+
+    try {
+        const duplicate = await board.getDriverByName(name);
+        const duplicateId = duplicate?._id ? duplicate._id.toString() : duplicate?.id;
+        const exists = Boolean(duplicate) && (!excludeId || duplicateId !== excludeId);
+
+        return res.json({ exists });
+    } catch (error) {
+        console.error('Error checking driver name:', error);
+        return res.status(500).json({ error: 'No se pudo comprobar el nombre del conductor.' });
+    }
+});
+
 router.get('/newdriver', (req, res) => {
     res.render('newdriver', {
         pageTittle: 'New driver - CarMe'
