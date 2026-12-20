@@ -61,12 +61,12 @@ export async function updateDriver(driver) {
 
 export async function addTrip(driverId, trip) {
     const newTrip = { _id: new ObjectId(), ...trip };
-    return await drivers.updateOne(
+    await drivers.updateOne(
         { _id: new ObjectId(driverId) },
         { $push: { trips: newTrip } }
     );
+    return newTrip;
 }
-
 
 export async function getTripsByDriverId(driverId) {
     const driver = await drivers.findOne({ _id: new ObjectId(driverId) });

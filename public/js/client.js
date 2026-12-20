@@ -260,6 +260,244 @@ function initDriverForm() {
     });
 }
 
+//------------ Trips -------------
+
+// Creates a paragraph element containing a bold label followed by text
+function createTripDetailParagraph(labelText, valueText, marginClass = 'mb-1') {
+    const paragraph = document.createElement('p');
+    paragraph.className = marginClass;
+
+    const strong = document.createElement('strong');
+    strong.textContent = labelText;
+
+    paragraph.appendChild(strong);
+    paragraph.appendChild(document.createTextNode(' ' + valueText));
+
+    return paragraph;
+}
+
+// Builds a trip card DOM tree matching the detail.html Mustache template
+function createTripCardElement(trip, driverId) {
+    const colDiv = document.createElement('div');
+    colDiv.className = 'col d-flex';
+    colDiv.dataset.tripId = trip._id;
+
+    const article = document.createElement('article');
+    article.className = 'card h-100 w-100 p-4 text-center d-flex flex-column justify-content-between';
+
+    const infoDiv = document.createElement('div');
+
+    const img = document.createElement('img');
+    img.src = `/image/${trip.image}`;
+    img.alt = trip.title;
+    img.className = 'card-img-top rounded mb-3';
+    img.style.height = '150px';
+    img.style.objectFit = 'cover';
+
+    const title = document.createElement('h3');
+    title.className = 'mb-3';
+    title.textContent = trip.title;
+
+    const originP = createTripDetailParagraph('Origen:', trip.origin);
+    const destinationP = createTripDetailParagraph('Destino:', trip.destination);
+    const dateHourP = createTripDetailParagraph('Fecha y hora:', trip.dateHour);
+    const priceP = createTripDetailParagraph('Precio:', `${trip.price}€`);
+
+    const intercommunityP = document.createElement('p');
+    intercommunityP.className = 'mb-3';
+
+    const intercommunityStrong = document.createElement('strong');
+    intercommunityStrong.textContent = 'Intercomunitario:';
+    intercommunityP.appendChild(intercommunityStrong);
+    intercommunityP.appendChild(document.createTextNode(' '));
+
+    if (trip.intercommunity) {
+        const badge = document.createElement('span');
+        badge.className = 'badge-intercomunitary';
+        badge.textContent = 'Sí';
+        intercommunityP.appendChild(badge);
+    } else {
+        intercommunityP.appendChild(document.createTextNode('No'));
+    }
+
+    infoDiv.appendChild(img);
+    infoDiv.appendChild(title);
+    infoDiv.appendChild(originP);
+    infoDiv.appendChild(destinationP);
+    infoDiv.appendChild(dateHourP);
+    infoDiv.appendChild(priceP);
+    infoDiv.appendChild(intercommunityP);
+
+    const buttonsDiv = document.createElement('div');
+    buttonsDiv.className = 'd-flex justify-content-center gap-2';
+
+    const editBtn = document.createElement('button');
+    editBtn.type = 'button';
+    editBtn.className = 'btn btn-success px-3 edit-trip-btn';
+    editBtn.textContent = 'Editar';
+    editBtn.addEventListener('click', () => {
+        window.location.href = `/edittrip/${trip._id}/${driverId}`;
+    });
+
+    const deleteBtn = document.createElement('button');
+    deleteBtn.type = 'button';
+    deleteBtn.className = 'btn btn-danger px-3 delete-trip-btn';
+    deleteBtn.textContent = 'Eliminar';
+
+    buttonsDiv.appendChild(editBtn);
+    buttonsDiv.appendChild(deleteBtn);
+
+    article.appendChild(infoDiv);
+    article.appendChild(buttonsDiv);
+    colDiv.appendChild(article);
+
+    return colDiv;
+}
+
+// Submits the new trip form via AJAX, appends the new card to the DOM and resets the form
+function initNewTripForm() {
+    const form = document.getElementById('new-trip-form');
+    const tripsList = document.getElementById('trips-list');
+    if (!form || !tripsList) return;
+
+    form.addEventListener('submit', async event => {
+        event.preventDefault();
+
+        const formData = new FormData(form);
+        const data = await apiRequest(form.action, {
+            method: 'POST',
+            body: formData
+        });
+
+        document.getElementById('no-trips')?.classList.add('d-none');
+
+        const newCard = createTripCardElement(data.trip, data.driverId);
+        tripsList.appendChild(newCard);
+
+        form.reset();
+    });
+}
+
+
+
+//------------ Edit trip inline -------------
+
+// Converts "20/11/2026 09:00" to "2026-11-20T09:00" for datetime-local inputs
+function toDateTimeLocal(dateHour) {
+    if (!dateHour || !dateHour.includes(' ')) return '';
+    const [date, time] = dateHour.split(' ');
+    const [day, month, year] = date.split('/');
+    return `${year}-${month}-${day}T${time}`;
+}
+
+// Extracts the current trip values from a rendered trip card element
+function getTripDataFromCard(tripColumn, tripId) {
+    const paragraphs = tripColumn.querySelectorAll('p');
+    const getValue = (p) => p.textContent.split(':').slice(1).join(':').trim();
+    const imgSrc = tripColumn.querySelector('img')?.getAttribute('src') || '';
+
+    return {
+        _id: tripId,
+        title: tripColumn.querySelector('h3')?.textContent.trim() || '',
+        origin: getValue(paragraphs[0]),
+        destination: getValue(paragraphs[1]),
+        dateHour: getValue(paragraphs[2]),
+        price: parseFloat(getValue(paragraphs[3])),
+        intercommunity: getValue(paragraphs[4]) === 'Sí',
+        image: imgSrc.replace('/image/', '')
+    };
+}
+
+// Handles inline editing: replaces the trip card with a cloned form filled with its data
+function initEditTrip() {
+    const tripsList = document.getElementById('trips-list');
+    const templateForm = document.getElementById('new-trip-form');
+    if (!tripsList || !templateForm) return;
+
+    const { driverId } = tripsList.dataset;
+
+    // Event delegation: works for initial trips and newly added trips
+    tripsList.addEventListener('click', event => {
+        const editBtn = event.target.closest('.edit-trip-btn');
+        if (!editBtn) return;
+
+        const tripColumn = editBtn.closest('[data-trip-id]');
+        const { tripId } = tripColumn.dataset;
+        const trip = getTripDataFromCard(tripColumn, tripId);
+
+        // Hide the original card article and build the edit form wrapper
+        const originalArticle = tripColumn.querySelector('article');
+        originalArticle.classList.add('d-none');
+
+        const formWrapper = document.createElement('div');
+        formWrapper.className = 'card h-100 w-100 p-4 border bg-white rounded';
+
+        const heading = document.createElement('h3');
+        heading.className = 'text-center mb-3 text-dark';
+        heading.textContent = 'Editar viaje';
+
+        // Clone the existing create form so all inputs and Bootstrap styles stay identical
+        const editForm = templateForm.cloneNode(true);
+        editForm.removeAttribute('id');
+
+        // Fill hidden fields for edit mode
+        const tripIdInput = document.createElement('input');
+        tripIdInput.type = 'hidden';
+        tripIdInput.name = 'tripId';
+        tripIdInput.value = trip._id;
+        editForm.appendChild(tripIdInput);
+
+        const oldImageInput = document.createElement('input');
+        oldImageInput.type = 'hidden';
+        oldImageInput.name = 'oldImage';
+        oldImageInput.value = trip.image;
+        editForm.appendChild(oldImageInput);
+
+        // Populate current values into the cloned form fields
+        editForm.querySelector('[name="tripTitle"]').value = trip.title;
+        editForm.querySelector('[name="tripOrigin"]').value = trip.origin;
+        editForm.querySelector('[name="tripDestination"]').value = trip.destination;
+        editForm.querySelector('[name="tripDateTime"]').value = toDateTimeLocal(trip.dateHour);
+        editForm.querySelector('[name="tripPrice"]').value = trip.price;
+        editForm.querySelector('[name="isIntercommunity"]').checked = trip.intercommunity;
+
+        // Image is optional when editing
+        const imageInput = editForm.querySelector('[name="tripImage"]');
+        imageInput.removeAttribute('required');
+
+        // Replace Cancel link with a button that restores the original card
+        const cancelLink = editForm.querySelector('a');
+        const cancelBtn = document.createElement('button');
+        cancelBtn.type = 'button';
+        cancelBtn.className = 'btn btn-outline-dark';
+        cancelBtn.textContent = 'Cancelar';
+        cancelBtn.addEventListener('click', () => {
+            formWrapper.remove();
+            originalArticle.classList.remove('d-none');
+        });
+        cancelLink.replaceWith(cancelBtn);
+
+        // Handle submit via AJAX and swap the card with updated data
+        editForm.addEventListener('submit', async submitEvent => {
+            submitEvent.preventDefault();
+
+            const formData = new FormData(editForm);
+            const data = await apiRequest(editForm.action, {
+                method: 'POST',
+                body: formData
+            });
+
+            const updatedCard = createTripCardElement(data.trip, data.driverId);
+            tripColumn.replaceWith(updatedCard);
+        });
+
+        formWrapper.appendChild(heading);
+        formWrapper.appendChild(editForm);
+        tripColumn.appendChild(formWrapper);
+    });
+}
+
+
 
 
 //-------------- Init ----------------
@@ -269,4 +507,6 @@ document.addEventListener('DOMContentLoaded', () => {
     initDeleteDriver();
     initDeleteTrip();
     initDriverForm();
+    initNewTripForm();
+    initEditTrip();
 });
