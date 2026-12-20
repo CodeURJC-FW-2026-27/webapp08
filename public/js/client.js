@@ -226,6 +226,57 @@ function initDeleteTrip() {
 
 //-------------- Form Validation ----------------
 
+// Attaches live validation (input/change) to all fields of a form
+function initLiveFieldValidation(form, fieldValidators) {
+    if (!form) return;
+
+    Object.entries(fieldValidators).forEach(([fieldName, validatorFn]) => {
+        const field = form.elements[fieldName];
+        if (!field) return;
+
+        const eventName = field.tagName === 'SELECT' || field.type === 'file' ? 'change' : 'input';
+        field.addEventListener(eventName, () => {
+            setFieldError(field, validatorFn(field, form));
+        });
+    });
+}
+
+// Connects live validators to both driver and trip forms
+function initLiveFormValidations() {
+    const driverForm = document.getElementById('driver-form');
+    if (driverForm) {
+        const isEdit = Boolean(driverForm.elements.driverId?.value?.trim());
+        initLiveFieldValidation(driverForm, {
+            AutonomousComunity: f => f.value ? '' : 'Debes seleccionar una comunidad autónoma.',
+            Cartype: f => f.value ? '' : 'Debes seleccionar un tipo de vehículo.',
+            puntuation: f => validateNumberField(f.value, 'puntuación', { min: 0, max: 5 }),
+            experience: f => validateNumberField(f.value, 'experiencia', { min: 0, integer: true }),
+            AvailableSpots: f => validateNumberField(f.value, 'plazas disponibles', { min: 1, max: 8, integer: true }),
+            image: f => validateImageField(f, !isEdit)
+        });
+    }
+
+    const tripForm = document.getElementById('new-trip-form');
+    if (tripForm) {
+        initLiveFieldValidation(tripForm, {
+            tripTitle: f => validateTextField(f.value, 'título', 3, 100),
+            tripOrigin: f => validateTextField(f.value, 'origen', 3, 100),
+            tripDestination: (f, form) => {
+                const err = validateTextField(f.value, 'destino', 3, 100);
+                if (err) return err;
+                const origin = form.elements.tripOrigin?.value?.trim().toLowerCase();
+                if (origin && origin === f.value.trim().toLowerCase()) {
+                    return 'El origen y el destino deben ser diferentes.';
+                }
+                return '';
+            },
+            tripDateTime: f => validateFutureDateField(f.value),
+            tripPrice: f => validateNumberField(f.value, 'precio', { min: 0, max: 500 }),
+            tripImage: f => validateImageField(f, true)
+        });
+    }
+}
+
 // Shows or clears a Bootstrap validation error below a form field
 function setFieldError(field, message) {
     if (!field) return;
@@ -376,6 +427,65 @@ function initDriverNameLiveValidation() {
     });
 }
 
+// Validates that a datetime-local string is valid and in the future
+function validateFutureDateField(value) {
+    if (!value) {
+        return 'La fecha y hora son obligatorias.';
+    }
+    const date = new Date(value);
+    if (!/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}$/.test(value) || Number.isNaN(date.getTime())) {
+        return 'La fecha y hora no son válidas.';
+    }
+    if (date <= new Date()) {
+        return 'La fecha y hora deben estar en el futuro.';
+    }
+    return '';
+}
+
+// Validates the create/edit trip form (reused for both #new-trip-form and inline edit)
+function validateTripForm(form) {
+    const isEdit = Boolean(form.elements.tripId?.value?.trim());
+
+    const titleField = form.elements.tripTitle;
+    const originField = form.elements.tripOrigin;
+    const destinationField = form.elements.tripDestination;
+    const dateTimeField = form.elements.tripDateTime;
+    const priceField = form.elements.tripPrice;
+    const imageField = form.elements.tripImage;
+
+    const titleError = validateTextField(titleField.value, 'título', 3, 100);
+    const originError = validateTextField(originField.value, 'origen', 3, 100);
+    let destinationError = validateTextField(destinationField.value, 'destino', 3, 100);
+
+    if (!originError && !destinationError &&
+        originField.value.trim().toLowerCase() === destinationField.value.trim().toLowerCase()) {
+        destinationError = 'El origen y el destino deben ser diferentes.';
+    }
+
+    const dateTimeError = validateFutureDateField(dateTimeField.value);
+    const priceError = validateNumberField(priceField.value, 'precio', { min: 0, max: 500 });
+    const imageError = validateImageField(imageField, !isEdit);
+
+    setFieldError(titleField, titleError);
+    setFieldError(originField, originError);
+    setFieldError(destinationField, destinationError);
+    setFieldError(dateTimeField, dateTimeError);
+    setFieldError(priceField, priceError);
+    setFieldError(imageField, imageError);
+
+    return !titleError && !originError && !destinationError && !dateTimeError && !priceError && !imageError;
+}
+
+// Clears Bootstrap validation classes when resetting a form
+function resetFormValidation(form) {
+    form.querySelectorAll('.is-invalid, .is-valid').forEach(el => {
+        el.classList.remove('is-invalid', 'is-valid');
+    });
+    form.querySelectorAll('.invalid-feedback').forEach(el => {
+        el.textContent = '';
+    });
+}
+
 //------------ Create / Edit driver -------------
 
 // Submits the create/edit driver form via AJAX, showing a spinner and handling errors in a modal
@@ -515,18 +625,27 @@ function initNewTripForm() {
     form.addEventListener('submit', async event => {
         event.preventDefault();
 
+        if (!validateTripForm(form)) {
+            return;
+        }
+
         const formData = new FormData(form);
-        const data = await apiRequest(form.action, {
-            method: 'POST',
-            body: formData
-        });
+        try {
+            const data = await apiRequest(form.action, {
+                method: 'POST',
+                body: formData
+            });
+            
+            document.getElementById('no-trips')?.classList.add('d-none');
 
-        document.getElementById('no-trips')?.classList.add('d-none');
+            const newCard = createTripCardElement(data.trip, data.driverId);
+            tripsList.appendChild(newCard);
 
-        const newCard = createTripCardElement(data.trip, data.driverId);
-        tripsList.appendChild(newCard);
-
-        form.reset();
+            form.reset();
+            resetFormValidation(form);
+        } catch (error) {
+            showError(error.message);
+        }
     });
 }
 
@@ -633,14 +752,22 @@ function initEditTrip() {
         editForm.addEventListener('submit', async submitEvent => {
             submitEvent.preventDefault();
 
-            const formData = new FormData(editForm);
-            const data = await apiRequest(editForm.action, {
-                method: 'POST',
-                body: formData
-            });
+            if (!validateTripForm(editForm)) {
+                return;
+            }
 
-            const updatedCard = createTripCardElement(data.trip, data.driverId);
-            tripColumn.replaceWith(updatedCard);
+            const formData = new FormData(editForm);
+            try {
+                const data = await apiRequest(editForm.action, {
+                    method: 'POST',
+                    body: formData
+                });
+
+                const updatedCard = createTripCardElement(data.trip, data.driverId);
+                tripColumn.replaceWith(updatedCard);
+            } catch (error) {
+                showError(error.message);
+            }
         });
 
         formWrapper.appendChild(heading);
@@ -649,8 +776,134 @@ function initEditTrip() {
     });
 }
 
+//-------------- Image Picker Component ----------------
 
+// Enhances any image file input with drag & drop, preview and a remove button
+function initImagePicker(fileInput) {
+    if (!fileInput || fileInput.dataset.pickerReady) return;
+    fileInput.dataset.pickerReady = 'true';
 
+    const form = fileInput.closest('form');
+    const removeImageInput = form?.elements?.removeImage || null;
+    const isDriverEdit = Boolean(form?.elements?.driverId?.value?.trim());
+
+    const dropZone = document.createElement('div');
+    dropZone.className = 'image-drop-zone border border-secondary border-dashed rounded p-3 text-center bg-light';
+    dropZone.style.cursor = 'pointer';
+
+    const hint = document.createElement('p');
+    hint.className = 'small text-muted mb-2';
+    hint.textContent = 'Arrastra y suelta una imagen aquí o haz clic para seleccionarla';
+
+    const previewWrapper = document.createElement('div');
+    previewWrapper.className = 'mt-2 d-none';
+
+    const previewImg = document.createElement('img');
+    previewImg.alt = 'Vista previa de la imagen';
+    previewImg.className = 'img-thumbnail d-block mx-auto mb-2';
+    previewImg.style.maxWidth = '200px';
+
+    const removeBtn = document.createElement('button');
+    removeBtn.type = 'button';
+    removeBtn.className = 'btn btn-sm btn-outline-danger';
+    removeBtn.textContent = 'Quitar imagen';
+
+    previewWrapper.appendChild(previewImg);
+    previewWrapper.appendChild(removeBtn);
+
+    fileInput.parentNode.insertBefore(dropZone, fileInput);
+    dropZone.appendChild(hint);
+    dropZone.appendChild(fileInput);
+    dropZone.appendChild(previewWrapper);
+
+    // When editing a driver with an existing image, show it inside the preview and hide the duplicate block
+    const existingImg = form?.querySelector('img[src^="/image/"]');
+    const existingBlock = existingImg?.closest('div');
+    if (existingImg && existingBlock && !dropZone.contains(existingImg)) {
+        previewImg.src = existingImg.src;
+        previewWrapper.classList.remove('d-none');
+        existingBlock.classList.add('d-none');
+    }
+
+    let currentObjectUrl = null;
+
+    function revokeCurrentUrl() {
+        if (currentObjectUrl) {
+            URL.revokeObjectURL(currentObjectUrl);
+            currentObjectUrl = null;
+        }
+    }
+
+    function showPreview(file) {
+        if (!file || !file.type.startsWith('image/')) {
+            setFieldError(fileInput, 'El archivo seleccionado debe ser una imagen.');
+            return;
+        }
+        revokeCurrentUrl();
+        currentObjectUrl = URL.createObjectURL(file);
+        previewImg.src = currentObjectUrl;
+        previewWrapper.classList.remove('d-none');
+        if (removeImageInput) removeImageInput.value = 'false';
+        setFieldError(fileInput, '');
+    }
+
+    function clearImage() {
+        revokeCurrentUrl();
+        fileInput.value = '';
+        previewImg.removeAttribute('src');
+        previewWrapper.classList.add('d-none');
+        if (removeImageInput) removeImageInput.value = 'true';
+        setFieldError(fileInput, validateImageField(fileInput, !isDriverEdit));
+    }
+
+    fileInput.addEventListener('change', () => {
+        const file = fileInput.files?.[0];
+        if (file) {
+            showPreview(file);
+        } else if (!previewImg.getAttribute('src')) {
+            clearImage();
+        }
+    });
+
+    removeBtn.addEventListener('click', event => {
+        event.stopPropagation();
+        clearImage();
+    });
+
+    ['dragenter', 'dragover'].forEach(evt => {
+        dropZone.addEventListener(evt, event => {
+            event.preventDefault();
+            dropZone.classList.add('border-primary', 'bg-white');
+        });
+    });
+
+    ['dragleave', 'drop'].forEach(evt => {
+        dropZone.addEventListener(evt, event => {
+            event.preventDefault();
+            dropZone.classList.remove('border-primary', 'bg-white');
+        });
+    });
+
+    dropZone.addEventListener('drop', event => {
+        const file = event.dataTransfer?.files?.[0];
+        if (!file) return;
+
+        const dt = new DataTransfer();
+        dt.items.add(file);
+        fileInput.files = dt.files;
+        showPreview(file);
+    });
+
+    form?.addEventListener('reset', () => {
+        revokeCurrentUrl();
+        previewImg.removeAttribute('src');
+        previewWrapper.classList.add('d-none');
+    });
+}
+
+function initImagePickers() {
+    document.querySelectorAll('input[type="file"][accept*="image"]').forEach(initImagePicker);
+}
 
 //-------------- Init ----------------
 
@@ -660,6 +913,8 @@ document.addEventListener('DOMContentLoaded', () => {
     initDeleteTrip();
     initDriverForm();
     initDriverNameLiveValidation();
+    initLiveFormValidations();
+    initImagePickers();
     initNewTripForm();
     initEditTrip();
 });

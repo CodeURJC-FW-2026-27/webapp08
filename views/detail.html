@@ -54,7 +54,7 @@
                         <div class="col-12 col-md-8 col-lg-6">
                             <div class="card p-4 border bg-white rounded">
                                 <h2 class="text-center mb-4 text-dark">Añadir nuevo viaje</h2>
-                                <form id="new-trip-form" action="/newtrip" method="POST" enctype="multipart/form-data">
+                                <form id="new-trip-form" action="/newtrip" method="POST" enctype="multipart/form-data" novalidate>
                                     <input type="hidden" name="driverId" value="{{driver._id}}">
 
                                     <div class="mb-3">
