@@ -224,6 +224,158 @@ function initDeleteTrip() {
     });
 }
 
+//-------------- Form Validation ----------------
+
+// Shows or clears a Bootstrap validation error below a form field
+function setFieldError(field, message) {
+    if (!field) return;
+
+    let feedback = field.parentElement.querySelector('.invalid-feedback');
+    if (!feedback) {
+        feedback = document.createElement('div');
+        feedback.className = 'invalid-feedback';
+        field.insertAdjacentElement('afterend', feedback);
+    }
+
+    if (message) {
+        field.classList.add('is-invalid');
+        field.classList.remove('is-valid');
+        feedback.textContent = message;
+    } else {
+        field.classList.remove('is-invalid');
+        field.classList.add('is-valid');
+        feedback.textContent = '';
+    }
+}
+
+// Validates required text fields (length and starting uppercase letter)
+function validateTextField(value, label, minLen = 3, maxLen = 50) {
+    const trimmed = value ? value.trim() : '';
+    if (!trimmed) {
+        return `El campo ${label} es obligatorio.`;
+    }
+    if (trimmed.length < minLen || trimmed.length > maxLen) {
+        return `El ${label} debe tener entre ${minLen} y ${maxLen} caracteres.`;
+    }
+    if (!/^[A-ZÁÉÍÓÚÑ]/.test(trimmed)) {
+        return `El ${label} debe comenzar con una letra mayúscula.`;
+    }
+    return '';
+}
+
+// Validates numeric fields within an optional [min, max] range
+function validateNumberField(rawValue, label, { min = null, max = null, integer = false } = {}) {
+    if (rawValue === '' || rawValue === null || rawValue === undefined) {
+        return `El campo ${label} es obligatorio.`;
+    }
+    const num = Number(rawValue);
+    if (Number.isNaN(num)) {
+        return `El campo ${label} debe ser un número válido.`;
+    }
+    if (integer && !Number.isInteger(num)) {
+        return `El campo ${label} debe ser un número entero.`;
+    }
+    if (min !== null && num < min) {
+        return `El campo ${label} debe ser mayor o igual que ${min}.`;
+    }
+    if (max !== null && num > max) {
+        return `El campo ${label} debe ser menor o igual que ${max}.`;
+    }
+    return '';
+}
+
+// Validates required image file inputs (optional when editing)
+function validateImageField(fileInput, isRequired = true) {
+    const file = fileInput?.files?.[0];
+    if (!file) {
+        return isRequired ? 'Debes seleccionar una imagen.' : '';
+    }
+    if (!file.type.startsWith('image/')) {
+        return 'El archivo seleccionado debe ser una imagen.';
+    }
+    return '';
+}
+
+// Checks via AJAX if a driver name already exists on the server
+async function checkDriverNameDuplicate(name, excludeId = '') {
+    const params = new URLSearchParams({ name: name.trim() });
+    if (excludeId) params.set('excludeId', excludeId);
+
+    const data = await apiRequest(`/api/drivers/check-name?${params}`, { useSpinner: false });
+    return Boolean(data?.exists);
+}
+
+// Validates the create/edit driver form (reused in both modes)
+async function validateDriverForm(form) {
+    const driverId = form.elements.driverId?.value?.trim() || '';
+    const isEdit = Boolean(driverId);
+
+    const nameField = form.elements.DriverName;
+    const communityField = form.elements.AutonomousComunity;
+    const vehicleField = form.elements.Cartype;
+    const punctuationField = form.elements.puntuation;
+    const experienceField = form.elements.experience;
+    const spotsField = form.elements.AvailableSpots;
+    const imageField = form.elements.image;
+
+    let nameError = validateTextField(nameField.value, 'nombre', 3, 50);
+    if (!nameError) {
+        try {
+            const exists = await checkDriverNameDuplicate(nameField.value, driverId);
+            if (exists) {
+                nameError = 'Ya existe un conductor con este nombre.';
+            }
+        } catch {
+            // If AJAX check fails, let server validation handle it on submit
+        }
+    }
+
+    const communityError = communityField.value ? '' : 'Debes seleccionar una comunidad autónoma.';
+    const vehicleError = vehicleField.value ? '' : 'Debes seleccionar un tipo de vehículo.';
+    const punctuationError = validateNumberField(punctuationField.value, 'puntuación', { min: 0, max: 5 });
+    const experienceError = validateNumberField(experienceField.value, 'experiencia', { min: 0, integer: true });
+    const spotsError = validateNumberField(spotsField.value, 'plazas disponibles', { min: 1, max: 8, integer: true });
+    const imageError = validateImageField(imageField, !isEdit);
+
+    setFieldError(nameField, nameError);
+    setFieldError(communityField, communityError);
+    setFieldError(vehicleField, vehicleError);
+    setFieldError(punctuationField, punctuationError);
+    setFieldError(experienceField, experienceError);
+    setFieldError(spotsField, spotsError);
+    setFieldError(imageField, imageError);
+
+    return !nameError && !communityError && !vehicleError && !punctuationError && !experienceError && !spotsError && !imageError;
+}
+
+// Checks driver name availability in real time as the user types (debounced)
+function initDriverNameLiveValidation() {
+    const form = document.getElementById('driver-form');
+    const nameField = form?.elements?.DriverName;
+    if (!form || !nameField) return;
+
+    let timer = null;
+
+    nameField.addEventListener('input', () => {
+        clearTimeout(timer);
+        const basicError = validateTextField(nameField.value, 'nombre', 3, 50);
+        if (basicError) {
+            setFieldError(nameField, basicError);
+            return;
+        }
+
+        timer = setTimeout(async () => {
+            const driverId = form.elements.driverId?.value?.trim() || '';
+            try {
+                const exists = await checkDriverNameDuplicate(nameField.value, driverId);
+                setFieldError(nameField, exists ? 'Ya existe un conductor con este nombre.' : '');
+            } catch {
+                // Keep UI responsive if the background check fails
+            }
+        }, 350);
+    });
+}
+
 //------------ Create / Edit driver -------------
 
 // Submits the create/edit driver form via AJAX, showing a spinner and handling errors in a modal
@@ -235,7 +387,7 @@ function initDriverForm() {
         event.preventDefault();
 
         //hook for client-side validation 
-        if (typeof validateDriverForm === 'function' && !validateDriverForm(form)) {
+        if (typeof validateDriverForm === 'function' && !(await validateDriverForm(form))) {
             return;
         }
 
@@ -507,6 +659,7 @@ document.addEventListener('DOMContentLoaded', () => {
     initDeleteDriver();
     initDeleteTrip();
     initDriverForm();
+    initDriverNameLiveValidation();
     initNewTripForm();
     initEditTrip();
 });

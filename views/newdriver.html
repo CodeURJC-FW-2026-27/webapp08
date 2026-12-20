@@ -3,59 +3,78 @@
     <div class="form-align">
         <div class="form-container mt-5 mb-5 card" >
             <h2>{{#driver}}Editar{{/driver}}{{^driver}}Nuevo{{/driver}} Conductor</h2>
-            <form id="driver-form" action="/newdriver" method="POST" enctype="multipart/form-data">
+            <form id="driver-form" novalidate action="/newdriver" method="POST" enctype="multipart/form-data">
 
                 <input type="hidden" name="driverId" value="{{driver._id}}">
                 <input type="hidden" name="oldImage" value="{{driver.image}}">
+                <input type="hidden" name="removeImage" id="removeImage" value="false">
 
-                <label for="DriverName">Nombre:</label>
-                <input type="text" id="DriverName" name="DriverName" value="{{driver.name}}" required minlength="3" maxlength="50" placeholder="Nombre del conductor">
+                <div class="mb-3">
+                    <label for="DriverName">Nombre:</label>
+                    <input type="text" class="form-control" id="DriverName" name="DriverName" value="{{driver.name}}" required minlength="3" maxlength="50" placeholder="Nombre del conductor">
+                    <div class="invalid-feedback"></div>
+                </div>
 
-                <label for="AutonomousComunity">Comunidad Autónoma:</label>
-                <select id="AutonomousComunity" name="AutonomousComunity" required>
-                    <option value="">Selecciona una comunidad...</option>
-                    <option value="Andalucia" {{#selectedCommunity.Andalucia}}selected{{/selectedCommunity.Andalucia}}>Andalucía</option>
-                    <option value="Cataluña" {{#selectedCommunity.Cataluña}}selected{{/selectedCommunity.Cataluña}}>Cataluña</option>
-                    <option value="Madrid" {{#selectedCommunity.Madrid}}selected{{/selectedCommunity.Madrid}}>Comunidad de Madrid</option>
-                    <option value="Valencia" {{#selectedCommunity.Valencia}}selected{{/selectedCommunity.Valencia}}>Comunidad Valenciana</option>
-                    <option value="Galicia" {{#selectedCommunity.Galicia}}selected{{/selectedCommunity.Galicia}}>Galicia</option>
-                    <option value="Murcia" {{#selectedCommunity.Murcia}}selected{{/selectedCommunity.Murcia}}>Murcia</option>
-                    <option value="Vasco" {{#selectedCommunity.Vasco}}selected{{/selectedCommunity.Vasco}}>País Vasco</option>
-                    <option value="Navarra" {{#selectedCommunity.Navarra}}selected{{/selectedCommunity.Navarra}}>Navarra</option>
-                    <option value="Extremadura" {{#selectedCommunity.Extremadura}}selected{{/selectedCommunity.Extremadura}}>Extremadura</option>
-                    <option value="Canarias" {{#selectedCommunity.Canarias}}selected{{/selectedCommunity.Canarias}}>Canarias</option>
-                    <option value="Baleares" {{#selectedCommunity.Baleares}}selected{{/selectedCommunity.Baleares}}>Baleares</option>
-                    <option value="Ceuta" {{#selectedCommunity.Ceuta}}selected{{/selectedCommunity.Ceuta}}>Ceuta</option>
-                    <option value="Melilla" {{#selectedCommunity.Melilla}}selected{{/selectedCommunity.Melilla}}>Melilla</option>
-                    <option value="Asturias" {{#selectedCommunity.Asturias}}selected{{/selectedCommunity.Asturias}}>Asturias</option>
-                    <option value="Cantabria" {{#selectedCommunity.Cantabria}}selected{{/selectedCommunity.Cantabria}}>Cantabria</option>
-
-                </select>
+                <div class="mb-3">
+                    <label for="AutonomousComunity" class="form-label">Comunidad Autónoma:</label>
+                    <select class="form-select" id="AutonomousComunity" name="AutonomousComunity" required>
+                        <option value="">Selecciona una comunidad...</option>
+                        <option value="Andalucia" {{#selectedCommunity.Andalucia}}selected{{/selectedCommunity.Andalucia}}>Andalucía</option>
+                        <option value="Cataluña" {{#selectedCommunity.Cataluña}}selected{{/selectedCommunity.Cataluña}}>Cataluña</option>
+                        <option value="Madrid" {{#selectedCommunity.Madrid}}selected{{/selectedCommunity.Madrid}}>Comunidad de Madrid</option>
+                        <option value="Valencia" {{#selectedCommunity.Valencia}}selected{{/selectedCommunity.Valencia}}>Comunidad Valenciana</option>
+                        <option value="Galicia" {{#selectedCommunity.Galicia}}selected{{/selectedCommunity.Galicia}}>Galicia</option>
+                        <option value="Murcia" {{#selectedCommunity.Murcia}}selected{{/selectedCommunity.Murcia}}>Murcia</option>
+                        <option value="Vasco" {{#selectedCommunity.Vasco}}selected{{/selectedCommunity.Vasco}}>País Vasco</option>
+                        <option value="Navarra" {{#selectedCommunity.Navarra}}selected{{/selectedCommunity.Navarra}}>Navarra</option>
+                        <option value="Extremadura" {{#selectedCommunity.Extremadura}}selected{{/selectedCommunity.Extremadura}}>Extremadura</option>
+                        <option value="Canarias" {{#selectedCommunity.Canarias}}selected{{/selectedCommunity.Canarias}}>Canarias</option>
+                        <option value="Baleares" {{#selectedCommunity.Baleares}}selected{{/selectedCommunity.Baleares}}>Baleares</option>
+                        <option value="Ceuta" {{#selectedCommunity.Ceuta}}selected{{/selectedCommunity.Ceuta}}>Ceuta</option>
+                        <option value="Melilla" {{#selectedCommunity.Melilla}}selected{{/selectedCommunity.Melilla}}>Melilla</option>
+                        <option value="Asturias" {{#selectedCommunity.Asturias}}selected{{/selectedCommunity.Asturias}}>Asturias</option>
+                        <option value="Cantabria" {{#selectedCommunity.Cantabria}}selected{{/selectedCommunity.Cantabria}}>Cantabria</option>
+                    </select>
+                    <div class="invalid-feedback"></div>
+                </div>
                 
-
-                <label for="vehicle">Vehículo:</label>
-                <select id="Cartype" name="Cartype" required>
-                <option value="">Selecciona el tipo de coche...</option>
-                <option value="Normal" {{#selectedVehicle.Normal}}selected{{/selectedVehicle.Normal}}>Normal</option>
-                <option value="XL" {{#selectedVehicle.XL}}selected{{/selectedVehicle.XL}}>XL</option>
-                <option value="Eco" {{#selectedVehicle.Eco}}selected{{/selectedVehicle.Eco}}>Eco</option>
-                <option value="Luxury" {{#selectedVehicle.Luxury}}selected{{/selectedVehicle.Luxury}}>Luxury</option>
-                </select>
+                <div class="mb-3">
+                    <label for="vehicle" class="form-label">Vehículo:</label>
+                    <select class="form-select" id="Cartype" name="Cartype" required>
+                    <option value="">Selecciona el tipo de coche...</option>
+                    <option value="Normal" {{#selectedVehicle.Normal}}selected{{/selectedVehicle.Normal}}>Normal</option>
+                    <option value="XL" {{#selectedVehicle.XL}}selected{{/selectedVehicle.XL}}>XL</option>
+                    <option value="Eco" {{#selectedVehicle.Eco}}selected{{/selectedVehicle.Eco}}>Eco</option>
+                    <option value="Luxury" {{#selectedVehicle.Luxury}}selected{{/selectedVehicle.Luxury}}>Luxury</option>
+                    </select>
+                    <div class="invalid-feedback"></div>
+                </div>
                 
+                <div class="mb-3">
+                    <label for="puntuation" class="form-label">Puntuación:</label>
+                    <input type="number" class="form-control" id="puntuation" name="puntuation" min="0" max="5" step="0.5" value="{{driver.puntuation}}" required placeholder="0">
+                    <div class="invalid-feedback"></div>
+                </div>
 
-                <label for="puntuation">Puntuación:</label>
-                <input type="number" id="puntuation" name="puntuation" min="0" max="5" step="0.5" value="{{driver.puntuation}}" required placeholder="0">
+                <div class="mb-3">
+                    <label for="experience" class="form-label">Experiencia:</label>
+                    <input type="number" class="form-control" id="experience" name="experience" min="0" step="1" value="{{driver.experience}}" required placeholder="0">
+                    <div class="invalid-feedback"></div>
+                </div>
 
-                <label for="experience">Experiencia:</label>
-                <input type="number" id="experience" name="experience" min="0" step="1" value="{{driver.experience}}" required placeholder="0">
+                <div class="mb-3">
+                    <label for="AvailableSpots" class="form-label">Plazas Disponibles:</label>
+                    <input type="number" class="form-control" id="AvailableSpots" name="AvailableSpots" min="1" max="8" step="1" value="{{driver.availableSpots}}" required placeholder="1">
+                    <div class="invalid-feedback"></div>
+                </div>
 
-                <label for="AvailableSpots">Plazas Disponibles:</label>
-                <input type="number" id="AvailableSpots" name="AvailableSpots" min="1" max="8" step="1" value="{{driver.availableSpots}}" required placeholder="1">
-
-                <label for="image">Foto del conductor:</label>
-                <input type="file" id="image" name="image" accept="image/*" {{^driver}}required{{/driver}}>
+                <div class="mb-3">
+                    <label for="image" class="form-label">Foto del conductor:</label>
+                    <input type="file" class="form-control" id="image" name="image" accept="image/*" {{^driver}}required{{/driver}}>
+                    <div class="invalid-feedback"></div>
+                </div>
                 {{#driver.image}}
-                    <div class="mt-2">
+                    <div class="mt-2 mb-3">
                         <p>Imagen actual:</p>
                         <img src="/image/{{driver.image}}" alt="Foto de {{driver.name}}" style="max-width: 200px;">
                     </div>
