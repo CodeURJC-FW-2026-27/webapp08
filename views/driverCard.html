@@ -1,7 +1,14 @@
             <div class="col-12 col-sm-6 col-lg-4">
                 <div class="driver-card card">
                     <h3 class="display-6">{{name}}</h3>
-                    <a href="/detail/{{_id}}"><img src="/image/{{image}}" alt="{{name}} image"></a>
+                    <a href="/detail/{{_id}}" class="text-decoration-none">
+                        {{#image}}
+                            <img src="/image/{{image}}" alt="{{name}} image">
+                        {{/image}}
+                        {{^image}}
+                            <div class="d-flex align-items-center justify-content-center bg-light text-muted rounded py-5 mb-2">Sin foto (ver perfil)</div>
+                        {{/image}}
+                    </a>
                     <ul class="list-unstyled">
                         <li ><strong>Disponibilidad:</strong>{{#availability}}Sí{{/availability}}{{^availability}}No{{/availability}}</li>
                         <li ><strong>Plazas:</strong> {{availableSpots}}</li>

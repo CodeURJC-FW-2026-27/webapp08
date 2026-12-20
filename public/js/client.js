@@ -488,7 +488,31 @@ function resetFormValidation(form) {
 
 //------------ Create / Edit driver -------------
 
-// Submits the create/edit driver form via AJAX, showing a spinner and handling errors in a modal
+
+// Sends a form with FormData via AJAX, keeping the spinner visible briefly and showing errors in a modal
+async function submitForm(form, url = form.action) {
+    const formData = new FormData(form);
+    showSpinner();
+
+    try {
+        const [data] = await Promise.all([
+            apiRequest(url, {
+                method: 'POST',
+                body: formData,
+                useSpinner: false
+            }),
+            wait(500)
+        ]);
+        return data;
+    } catch (error) {
+        showError(error.message);
+        return null;
+    } finally {
+        hideSpinner();
+    }
+}
+
+// Submits the create/edit driver form via AJAX and redirects to the detail page on success
 function initDriverForm() {
     const form = document.getElementById('driver-form');
     if (!form) return;
@@ -501,23 +525,9 @@ function initDriverForm() {
             return;
         }
 
-        const formData = new FormData(form);
-        showSpinner();
-
-        try {
-            const [data] = await Promise.all([
-                apiRequest(form.action, {
-                    method: 'POST',
-                    body: formData,
-                    useSpinner: false
-                }),
-                wait(500)
-            ]);
+        const data = await submitForm(form);
+        if (data) {
             window.location.href = data.redirectUrl;
-        } catch (error) {
-            showError(error.message);
-        } finally {
-            hideSpinner();
         }
     });
 }
