@@ -650,6 +650,11 @@ function initNewTripForm() {
 
             form.reset();
             resetFormValidation(form);
+            await showModal({
+            title: 'Viaje creado',
+            message: 'El viaje ha sido añadido con éxito.',
+            cancelText: 'Aceptar'
+});
         } catch (error) {
             showError(error.message);
         }
@@ -772,6 +777,11 @@ function initEditTrip() {
 
                 const updatedCard = createTripCardElement(data.trip, data.driverId);
                 tripColumn.replaceWith(updatedCard);
+                await showModal({
+                title: 'Viaje actualizado',
+                message: 'El viaje ha sido actualizado con éxito.',
+                cancelText: 'Aceptar'
+});
             } catch (error) {
                 showError(error.message);
             }

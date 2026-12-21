@@ -66,14 +66,7 @@ async function validateDriver(body, isEdit, currentID, file) {
     return null; // No validation errors
 }
 
-function renderConfirmation(res, { title, message, nextUrl, buttonText }) {
-    return res.render('confirmation', {
-        pageTittle: `${title} - CarMe`,
-        message,
-        nextUrl,
-        buttonText
-    });
-}
+
 
 function renderError(res, status, message, backUrl = '/', buttonText = 'Volver a la página principal', title = 'Error') {
     return res.status(status).render('confirmation', {
@@ -141,13 +134,6 @@ function formatDateHour(value) {
     return `${day}/${month}/${year} ${time}`;
 }
 
-// Converts "20/11/2026 09:00" to "2026-11-20T09:00"
-function toDateTimeLocal(dateHour) {
-    if (!dateHour || !dateHour.includes(' ')) return '';
-    const [date, time] = dateHour.split(' ');
-    const [day, month, year] = date.split('/');
-    return `${year}-${month}-${day}T${time}`;
-}
 
 function validateTrip(body, driver, file, isEdit = false, currentTripId = null) {
     const title = body.tripTitle ? body.tripTitle.trim() : '';
@@ -409,69 +395,60 @@ router.delete('/driver/:id', async (req, res) => {
 
 //-------------- Trips ----------------
 
-router.get('/edittrip/:tripId/:driverId', async (req, res) => {
-    const { tripId, driverId } = req.params;
 
-    try {
-        const driver = await board.getDriver(driverId);
-        const trip = driver?.trips?.find(t => t._id.toString() === tripId);
-
-        if (!driver || !trip) {
-            return renderError(res, 404, 'Conductor o viaje no encontrado.', driver ? `/detail/${driverId}` : '/', 'Volver');
-        }
-
-        trip._id = trip._id.toString();
-        trip.dateTimeInput = toDateTimeLocal(trip.dateHour);
-
-        res.render('editTrip', {
-            pageTittle: 'Editar viaje - CarMe',
-            trip: trip,
-            driverId: driverId
-        });
-    } catch (error) {
-        console.error('Error loading trip for editing:', error);
-        return renderError(res, 500, 'Ocurrió un error al cargar el viaje. Por favor, inténtelo de nuevo más tarde.', `/detail/${driverId}`, 'Volver al perfil del conductor', 'Error del servidor');
-    }
-});
 
 // Creates a new trip, or updates an existing one when the form sends tripId
 router.post('/newtrip', upload.single('tripImage'), async (req, res) => {
     const { driverId, tripId, oldImage } = req.body;
     const isEdit = Boolean(tripId);
 
-    const driver = await board.getDriver(driverId);
-    if (!driver) {
-        await removeUploadedFile(req);
-        return res.status(404).json({ error: 'Conductor no encontrado.' });
-    }
-
-    const trip = {
-        title: req.body.tripTitle.trim(),
-        origin: req.body.tripOrigin.trim(),
-        destination: req.body.tripDestination.trim(),
-        dateHour: formatDateHour(req.body.tripDateTime),
-        price: parseFloat(req.body.tripPrice),
-        intercommunity: req.body.isIntercommunity === 'on',
-        image: req.file ? req.file.filename : oldImage
-    };
-
-    if (!isEdit) {
-        const savedTrip = await board.addTrip(driverId, trip);
-        return res.status(201).json({
-            trip: savedTrip,
-            driverId
-        });
-    } else {
-        await board.updateTrip(driverId, tripId, trip);
-
-        // Delete the old image only if a new one was uploaded and nobody else uses it
-        if (req.file && oldImage && oldImage !== req.file.filename) {
-            await deleteImageIfUnused(oldImage).catch(err => console.error('Error deleting old trip image:', err));
+    try {
+        const driver = await board.getDriver(driverId);
+        if (!driver) {
+            await removeUploadedFile(req);
+            return res.status(404).json({ error: 'Conductor no encontrado.' });
         }
 
-        return res.status(200).json({
-            trip: { _id: tripId, ...trip },
-            driverId
+        const validationError = validateTrip(req.body, driver, req.file, isEdit, tripId);
+        if (validationError) {
+            await removeUploadedFile(req);
+            return res.status(400).json({ error: validationError });
+        }
+
+        const trip = {
+            title: req.body.tripTitle.trim(),
+            origin: req.body.tripOrigin.trim(),
+            destination: req.body.tripDestination.trim(),
+            dateHour: formatDateHour(req.body.tripDateTime),
+            price: parseFloat(req.body.tripPrice),
+            intercommunity: req.body.isIntercommunity === 'on',
+            image: req.file ? req.file.filename : oldImage
+        };
+
+        if (!isEdit) {
+            const savedTrip = await board.addTrip(driverId, trip);
+            return res.status(201).json({
+                trip: savedTrip,
+                driverId
+            });
+        } else {
+            await board.updateTrip(driverId, tripId, trip);
+
+            // Delete the old image only if a new one was uploaded and nobody else uses it
+            if (req.file && oldImage && oldImage !== req.file.filename) {
+                await deleteImageIfUnused(oldImage).catch(err => console.error('Error deleting old trip image:', err));
+            }
+
+            return res.status(200).json({
+                trip: { _id: tripId, ...trip },
+                driverId
+            });
+        }
+    } catch (error) {
+        console.error('Error processing trip data:', error);
+        await removeUploadedFile(req);
+        return res.status(500).json({
+            error: 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.'
         });
     }
 });
