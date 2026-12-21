@@ -607,10 +607,7 @@ function createTripCardElement(trip, driverId) {
     editBtn.type = 'button';
     editBtn.className = 'btn btn-success px-3 edit-trip-btn';
     editBtn.textContent = 'Editar';
-    editBtn.addEventListener('click', () => {
-        window.location.href = `/edittrip/${trip._id}/${driverId}`;
-    });
-
+    
     const deleteBtn = document.createElement('button');
     deleteBtn.type = 'button';
     deleteBtn.className = 'btn btn-danger px-3 delete-trip-btn';
