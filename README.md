@@ -230,3 +230,17 @@ https://youtu.be/_vWRWs9w6as
   - `driverCard.html`
   - `footer.html`
   - `style.css`
+
+➡ **Rodrigo Blázquez Barbacid** 
+- For this phase of the project, I migrated driver creation and editing to AJAX without full reloads, reusing the same route and form view. On the server side, I adapted POST /newdriver to return JSON responses instead of confirmation.html and used deleteUploadedImage to remove old or unused files from uploads/ when requests fail or images are replaced or removed. On the client side, I implemented initDriverForm in client.js using FormData, the shared apiRequest helper, the error modal, and a 500 ms loading spinner. I also prepared hooks for validation (validateDriverForm) and image removal (removeImage). Finally, I updated newdriver.html, detail.html and driverCard.html to connect the form and handle drivers without an image.
+- **Commits**:
+  - [Adapt newdriver to JSON and delete old images on edit](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/f5eca60f838c0518914b5fb8913d70acaaa26efe)
+  - [add AJAX submission for create and edit driver form](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/6fd2cfa6fba1d112dfb1dc3bb372cc564035acb0)
+  - [fix button "guardar" and add visible spinner to create/edit form](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/5fd6596cd662e396b413e6ec913513df4bebad6e)
+  - [extract submitForm and modified detail and driverCard for no image cases](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/cdae9b34b16caa614d69e625de9756d15ed0dbf1)
+- **Files I have worked on:**
+  - router.js
+  - client.js
+  - newdriver.html
+  - detail.html
+  - driverCard.html
