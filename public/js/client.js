@@ -636,30 +636,24 @@ function initNewTripForm() {
             return;
         }
 
-        const formData = new FormData(form);
-        try {
-            const data = await apiRequest(form.action, {
-                method: 'POST',
-                body: formData
-            });
-            
-            document.getElementById('no-trips')?.classList.add('d-none');
+        const data = await submitForm(form);
+        if (!data) return;
 
-            const newCard = createTripCardElement(data.trip, data.driverId);
-            tripsList.appendChild(newCard);
+        document.getElementById('no-trips')?.classList.add('d-none');
 
-            form.reset();
-            resetFormValidation(form);
-            await showModal({
+        const newCard = createTripCardElement(data.trip, data.driverId);
+        tripsList.appendChild(newCard);
+
+        form.reset();
+        resetFormValidation(form);
+        await showModal({
             title: 'Viaje creado',
             message: 'El viaje ha sido añadido con éxito.',
             cancelText: 'Aceptar'
-});
-        } catch (error) {
-            showError(error.message);
-        }
+        });
     });
 }
+
 
 
 
@@ -748,6 +742,13 @@ function initEditTrip() {
         const imageInput = editForm.querySelector('[name="tripImage"]');
         imageInput.removeAttribute('required');
 
+        const previewWrapper = editForm.querySelector('.image-drop-zone > div');
+        const previewImg = previewWrapper?.querySelector('img');
+        if (previewImg && trip.image) {
+            previewImg.src = `/image/${trip.image}`;
+            previewWrapper.classList.remove('d-none');
+        }
+
         // Replace Cancel link with a button that restores the original card
         const cancelLink = editForm.querySelector('a');
         const cancelBtn = document.createElement('button');
@@ -768,23 +769,16 @@ function initEditTrip() {
                 return;
             }
 
-            const formData = new FormData(editForm);
-            try {
-                const data = await apiRequest(editForm.action, {
-                    method: 'POST',
-                    body: formData
-                });
+            const data = await submitForm(editForm);
+            if (!data) return;
 
-                const updatedCard = createTripCardElement(data.trip, data.driverId);
-                tripColumn.replaceWith(updatedCard);
-                await showModal({
+            const updatedCard = createTripCardElement(data.trip, data.driverId);
+            tripColumn.replaceWith(updatedCard);
+            await showModal({
                 title: 'Viaje actualizado',
                 message: 'El viaje ha sido actualizado con éxito.',
                 cancelText: 'Aceptar'
-});
-            } catch (error) {
-                showError(error.message);
-            }
+            });
         });
 
         formWrapper.appendChild(heading);
