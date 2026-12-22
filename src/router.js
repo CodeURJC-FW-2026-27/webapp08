@@ -74,24 +74,16 @@ async function renderDriverPage(res, id, view, getViewData) {
     try {
         const driver = isValidId(id) ? await board.getDriver(id) : null;
         if (!driver) {
-            return renderError(res, 404, 'Conductor no encontrado.');
+            return res.status(404).send('Conductor no encontrado.');
         }
         driver._id = idToString(driver);
         res.render(view, getViewData(driver));
     } catch (error) {
         console.error(`Error loading driver page (${view}):`, error);
-        return renderError(res, 500, 'Ocurrió un error mientras se cargaban los datos del conductor. Por favor, inténtelo de nuevo más tarde.');
+        return res.status(500).send('Ocurrió un error mientras se cargaban los datos del conductor. Por favor, inténtelo de nuevo más tarde.');
     }
 }
 
-function renderError(res, status, message, backUrl = '/', buttonText = 'Volver a la página principal', title = 'Error') {
-    return res.status(status).render('confirmation', {
-        pageTittle: `${title} - CarMe`,
-        message,
-        backUrl,
-        buttonText
-    });
-}
 
 // Deletes an image from the uploads folder, ignoring it if it no longer exists
 async function deleteUploadedImage(filename) {
