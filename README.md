@@ -253,8 +253,25 @@ https://youtu.be/_vWRWs9w6as
   -[Enhance trip image handling: conditionally display images and manage old image deletion logic](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/9cb148e91bdc831f0f2cb56f5a26f74685edca4a)
   -[Add AJAX endpoint to check for existing driver names during editing](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/249cf33ed15cc35df0102618d9f044d1b5d64f1d)
   -[Refactor trip image handling: replace oldImage with keptImage for clarity](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/615091e5bdeebb6ad673a743b721dae31245b68a)
+
 - **Files I have worked on:**
   -[client.js](https://github.com/CodeURJC-FW-2026-27/webapp08/blob/main/public/js/client.js)
   -[newdriver.html](https://github.com/CodeURJC-FW-2026-27/webapp08/blob/main/views/newdriver.html)
   -[router.js](https://github.com/CodeURJC-FW-2026-27/webapp08/blob/main/src/router.js)
   -[detail.html](https://github.com/CodeURJC-FW-2026-27/webapp08/blob/main/views/detail.html)
+
+
+  ➡ **Raúl García Piedra**
+- In this part of the project, I was responsible for implementing the addition and editing of secondary "trips" elements using AJAX, allowing these actions to be performed without reloading the page. I also configured a section of the page to dynamically display an editing form, eliminating the need to navigate to a different page. Furthermore, I overhauled how errors and confirmation messages are presented; I replaced the original, separate page used for these notifications with Bootstrap-based messages displayed directly within the current page.
+- **Commits**:
+  -[Add secondary entity via AJAX and generate edit form](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/1c3c9180782d04e1d6444b32308643bf4cc41eba)
+  -[edit driver details](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/2a64be30d652a233055164116736015a313d47fc)
+  -[Latest developments in travel publishing]https://github.com/CodeURJC-FW-2026-27/webapp08/commit/d68eb654d653fd58d22a7305016938ecacc5ba73)
+  -[Deletion of editTrip.html and confirmation messages](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/565638434ec6fae5a562c3fb66ab09823cc9d5e8)
+  -[Confirmation messages when creating/editing a driver](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/64ca57d23eea196f8b9b21a6074870e8b1f5cba7)
+- **Files I have worked on:**
+  -client.js
+  -router.js
+  -detail.html
+  -confirmation.html
+  -editTrip.html
