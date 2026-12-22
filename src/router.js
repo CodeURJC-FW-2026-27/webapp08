@@ -366,6 +366,9 @@ router.post('/newtrip', upload.single('tripImage'), async (req, res) => {
             return sendJsonError(req, res, 400, validationError);
         }
 
+        const oldImageDiscarded = isEdit && (Boolean(req.file) || req.body.removeImage === 'true');
+        const keptImage = oldImageDiscarded ? null : (oldImage || null);
+
         const trip = {
             title: req.body.tripTitle.trim(),
             origin: req.body.tripOrigin.trim(),
@@ -381,8 +384,8 @@ router.post('/newtrip', upload.single('tripImage'), async (req, res) => {
         }
 
         await board.updateTrip(driverId, tripId, trip);
-        // The old image is deleted only if a new one was uploaded and nobody else uses it
-        if (req.file && oldImage !== req.file.filename) {
+        // The old image is deleted only if it was replaced or removed and nobody else uses it
+        if (oldImageDiscarded && oldImage && oldImage !== trip.image) {
             await deleteImageIfUnused(oldImage);
         }
         return res.status(200).json({ trip: { _id: tripId, ...trip } });

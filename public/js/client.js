@@ -520,18 +520,21 @@ function createTripCard(trip) {
         dateHour: trip.dateHour,
         price: trip.price,
         intercommunity: trip.intercommunity ? 'true' : '',
-        image: trip.image
+        image: trip.image || ''
     });
-
-    const image = createElement('img', 'card-img-top rounded mb-3');
-    image.src = `/image/${trip.image}`;
-    image.alt = trip.title;
-    image.style.height = '150px';
-    image.style.objectFit = 'cover';
 
     const intercommunity = trip.intercommunity ? createElement('span', 'badge-intercomunitary', 'Sí') : 'No';
 
     const info = createElement('div');
+    if (trip.image) {
+        const image = createElement('img', 'card-img-top rounded mb-3');
+        image.src = `/image/${trip.image}`;
+        image.alt = trip.title;
+        image.style.height = '150px';
+        image.style.objectFit = 'cover';
+        info.append(image);
+    }
+
     info.append(
         image,
         createElement('h3', 'mb-3', trip.title),
@@ -597,7 +600,11 @@ function openTripEditor(tripColumn, formTemplate) {
 
     const form = formTemplate.cloneNode(true);
     makeIdsUnique(form, trip.tripId);
-    form.append(createHiddenInput('tripId', trip.tripId), createHiddenInput('oldImage', trip.image));
+    form.append(
+        createHiddenInput('tripId', trip.tripId),
+        createHiddenInput('oldImage', trip.image),
+        createHiddenInput('removeImage', 'false')
+    );
 
     const fields = form.elements;
     fields.tripTitle.value = trip.title;
