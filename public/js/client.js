@@ -489,11 +489,17 @@ function initDriverForm() {
     const form = document.getElementById('driver-form');
     if (!form) return;
 
-    initAjaxForm(form, DRIVER_FORM_RULES, data => {
+    const isEdit = hasValue(form.elements.driverId);
+
+    initAjaxForm(form, DRIVER_FORM_RULES, async data => {
+        if (isEdit) {
+            await showSuccess('El conductor ha sido actualizado con éxito.', 'Conductor actualizado');
+        } else {
+            await showSuccess('El conductor ha sido añadido con éxito.', 'Conductor creado');
+        }
         window.location.href = data.redirectUrl;
     });
 }
-
 //------------ Trips -------------
 
 // Creates a paragraph with a bold label followed by a value (text or element)
