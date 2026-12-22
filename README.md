@@ -244,3 +244,17 @@ https://youtu.be/_vWRWs9w6as
   - newdriver.html
   - detail.html
   - driverCard.html
+
+➡ **Daniel Villalón Muñoz**
+- For this phase of the project, I was responsible for implementing client-side validations and image management across both drivers and scheduled trips in the "CarMe" web application. My work included building a reusable Bootstrap validation module covering both live and submit checks, adding an AJAX endpoint to prevent duplicate driver names in real time, and developing a drag-and-drop image picker with live previews and removal support. I also integrated safe image deletion on the server for both drivers and trips, ensuring that removed or replaced files are cleaned up properly and that entries without images render cleanly in the interface.
+- **Commits**:
+  -[Add live form validation for trip and driver forms, including image picker enhancements](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/3092d450c4f4cd38c099fe53e5724ec9c421c569)
+  -[Add form validation and AJAX checks for driver name uniqueness in create/edit form](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/e95e5e43c45ac5d27ce140fdb1e47d45540d63bf)
+  -[Enhance trip image handling: conditionally display images and manage old image deletion logic](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/9cb148e91bdc831f0f2cb56f5a26f74685edca4a)
+  -[Add AJAX endpoint to check for existing driver names during editing](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/249cf33ed15cc35df0102618d9f044d1b5d64f1d)
+  -[Refactor trip image handling: replace oldImage with keptImage for clarity](https://github.com/CodeURJC-FW-2026-27/webapp08/commit/615091e5bdeebb6ad673a743b721dae31245b68a)
+- **Files I have worked on:**
+  -[client.js](https://github.com/CodeURJC-FW-2026-27/webapp08/blob/main/public/js/client.js)
+  -[newdriver.html](https://github.com/CodeURJC-FW-2026-27/webapp08/blob/main/views/newdriver.html)
+  -[router.js](https://github.com/CodeURJC-FW-2026-27/webapp08/blob/main/src/router.js)
+  -[detail.html](https://github.com/CodeURJC-FW-2026-27/webapp08/blob/main/views/detail.html)
