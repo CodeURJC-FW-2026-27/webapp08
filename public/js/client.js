@@ -536,7 +536,6 @@ function createTripCard(trip) {
     }
 
     info.append(
-        image,
         createElement('h3', 'mb-3', trip.title),
         createLabeledParagraph('Origen:', trip.origin),
         createLabeledParagraph('Destino:', trip.destination),

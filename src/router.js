@@ -376,7 +376,7 @@ router.post('/newtrip', upload.single('tripImage'), async (req, res) => {
             dateHour: formatDateHour(req.body.tripDateTime),
             price: parseFloat(req.body.tripPrice),
             intercommunity: req.body.isIntercommunity === 'on',
-            image: req.file ? req.file.filename : oldImage
+            image: req.file ? req.file.filename : keptImage
         };
 
         if (!isEdit) {
