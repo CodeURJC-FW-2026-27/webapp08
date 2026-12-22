@@ -38,11 +38,9 @@ async function validateDriver(body, isEdit, currentID, file) {
     if (!isEdit && !file) {
         return "Se requiere una imagen válida para el conductor.";
     }
-    if (name.length < 3 || name.length > 50) {
-        return "El nombre debe tener entre 3 y 50 caracteres.";
-    }
-    if (!/^[A-ZÁÉÍÓÚÑ]/.test(name)) {
-        return "El nombre debe comenzar con una letra mayúscula.";
+    const nameError = validateText(name, 'nombre', 3, 50);
+    if (nameError) {
+        return nameError;
     }
     if (punctuation < 0 || punctuation > 5) {
         return "La puntuación debe ser un número entre 0 y 5.";
@@ -54,19 +52,37 @@ async function validateDriver(body, isEdit, currentID, file) {
         return "Los asientos disponibles deben ser un número entre 1 y 8.";
     }
 
-    // Check for duplicate names
-    const duplicate = await board.getDriverByName(name);
-
-    if (duplicate) {
-        const duplicateId = duplicate._id ? duplicate._id.toString() : duplicate.id;
-        if (!isEdit || duplicateId !== currentID) {
-            return "Un conductor con este nombre ya existe.";
-        }
+    if (await isDriverNameTaken(name, isEdit ? currentID : '')) {
+        return "Un conductor con este nombre ya existe.";
     }
     return null; // No validation errors
 }
 
+// Returns the id of a Mongo document as a string
+function idToString(document) {
+    return document._id ? document._id.toString() : document.id;
+}
 
+// True if another driver (not excludeId) already uses this name, ignoring case
+async function isDriverNameTaken(name, excludeId = '') {
+    const duplicate = await board.getDriverByName(name);
+    return Boolean(duplicate) && idToString(duplicate) !== excludeId;
+}
+
+// Loads a driver and renders one of its pages (detail or edit form); getViewData builds the view data from the driver
+async function renderDriverPage(res, id, view, getViewData) {
+    try {
+        const driver = isValidId(id) ? await board.getDriver(id) : null;
+        if (!driver) {
+            return renderError(res, 404, 'Conductor no encontrado.');
+        }
+        driver._id = idToString(driver);
+        res.render(view, getViewData(driver));
+    } catch (error) {
+        console.error(`Error loading driver page (${view}):`, error);
+        return renderError(res, 500, 'Ocurrió un error mientras se cargaban los datos del conductor. Por favor, inténtelo de nuevo más tarde.');
+    }
+}
 
 function renderError(res, status, message, backUrl = '/', buttonText = 'Volver a la página principal', title = 'Error') {
     return res.status(status).render('confirmation', {
@@ -89,18 +105,15 @@ async function deleteUploadedImage(filename) {
     }
 }
 
-// Deletes an image only if no driver or trip uses it anymore (trip images can be shared)
+// Deletes an image only if no driver or trip uses it anymore (trip images can be shared).
+// It is called once the data is already saved, so a failure is only logged.
 async function deleteImageIfUnused(image) {
-    if (image && !(await board.isImageInUse(image))) {
-        await deleteUploadedImage(image);
-    }
-}
-
-// Deletes the images of a removed driver and its trips, keeping those still used by other drivers
-async function deleteDriverImages(driver) {
-    const images = new Set([driver.image, ...(driver.trips ?? []).map(trip => trip.image)]);
-    for (const image of images) {
-        await deleteImageIfUnused(image);
+    try {
+        if (image && !(await board.isImageInUse(image))) {
+            await deleteUploadedImage(image);
+        }
+    } catch (error) {
+        console.error('Error deleting unused image:', error);
     }
 }
 
@@ -109,17 +122,18 @@ function isValidId(id) {
     return typeof id === 'string' && /^[0-9a-fA-F]{24}$/.test(id);
 }
 
-// Removes the file uploaded with the request, if any (used when the request fails)
-async function removeUploadedFile(req) {
+// Answers an AJAX request with an error; the image uploaded with the request (if any) is removed
+async function sendJsonError(req, res, status, message) {
     if (req.file) {
         await deleteUploadedImage(req.file.filename);
     }
+    return res.status(status).json({ error: message });
 }
 
-// Validates a text field of a trip (title, origin, destination)
-function validateTripText(value, label) {
-    if (value.length < 3 || value.length > 100) {
-        return `El ${label} debe tener entre 3 y 100 caracteres.`;
+// Validates a text field (driver name, trip title, origin and destination): length and starting uppercase letter
+function validateText(value, label, minLength, maxLength) {
+    if (value.length < minLength || value.length > maxLength) {
+        return `El ${label} debe tener entre ${minLength} y ${maxLength} caracteres.`;
     }
     if (!/^[A-ZÁÉÍÓÚÑ]/.test(value)) {
         return `El ${label} debe comenzar con una letra mayúscula.`;
@@ -146,9 +160,9 @@ function validateTrip(body, driver, file, isEdit = false, currentTripId = null) 
         return "Todos los campos son obligatorios y deben ser válidos.";
     }
 
-    const textError = validateTripText(title, 'título')
-        || validateTripText(origin, 'origen')
-        || validateTripText(destination, 'destino');
+    const textError = validateText(title, 'título', 3, 100)
+        || validateText(origin, 'origen', 3, 100)
+        || validateText(destination, 'destino', 3, 100);
     if (textError) {
         return textError;
     }
@@ -231,7 +245,7 @@ router.get('/api/drivers', async (req, res) => {
         return res.json({ html: cards.join(''), nextPage });
     } catch (error) {
         console.error('Error loading drivers page:', error);
-        return res.status(500).json({ error: 'No se han podido cargar más conductores.' });
+        return sendJsonError(req, res, 500, 'No se han podido cargar más conductores.');
     }
 });
 
@@ -245,14 +259,10 @@ router.get('/api/drivers/check-name', async (req, res) => {
     }
 
     try {
-        const duplicate = await board.getDriverByName(name);
-        const duplicateId = duplicate?._id ? duplicate._id.toString() : duplicate?.id;
-        const exists = Boolean(duplicate) && (!excludeId || duplicateId !== excludeId);
-
-        return res.json({ exists });
+        return res.json({ exists: await isDriverNameTaken(name, excludeId) });
     } catch (error) {
         console.error('Error checking driver name:', error);
-        return res.status(500).json({ error: 'No se pudo comprobar el nombre del conductor.' });
+        return sendJsonError(req, res, 500, 'No se pudo comprobar el nombre del conductor.');
     }
 });
 
@@ -262,54 +272,18 @@ router.get('/newdriver', (req, res) => {
     });
 });
 
-router.get('/editdriver/:id', async (req, res) => {
-    try {
-        const driver = await board.getDriver(req.params.id);
+router.get('/editdriver/:id', (req, res) => renderDriverPage(res, req.params.id, 'newdriver', driver => ({
+    pageTittle: 'Edit driver - CarMe',
+    driver,
+    selectedCommunity: { [driver.community]: true },
+    selectedVehicle: { [driver.vehicle]: true }
+})));
 
-        if (!driver) {
-            return renderError(res, 404, 'Conductor no encontrado.');
-        }
-
-        driver._id = driver._id ? driver._id.toString() : driver.id;
-
-        res.render('newdriver', {
-            pageTittle: 'Edit driver - CarMe',
-            driver: driver,
-            selectedCommunity: { [driver.community]: true },
-            selectedVehicle: { [driver.vehicle]: true }
-        });
-    } catch (error) {
-        console.error('Error loading driver:', error);
-        return renderError(res, 500, 'Ocurrió un error mientras se cargaban los datos del conductor. Por favor, inténtelo de nuevo más tarde.');
-    }
-});
-
-router.get('/detail/:id', async (req, res) => {
-    const driverId = req.params.id;
-
-    if (!driverId) {
-        return renderError(res, 400, 'Se requiere el ID del conductor.');
-    }
-
-    try {
-        const driver = await board.getDriver(driverId);
-
-        if (!driver) {
-            return renderError(res, 404, 'Conductor no encontrado.');
-        }
-
-        driver._id = driver._id ? driver._id.toString() : driver.id;
-
-        res.render('detail', {
-            pageTittle: `${driver.name} - CarMe`,
-            driver: driver,
-            driverId: driver._id
-        });
-    } catch (error) {
-        console.error('Error loading driver details:', error);
-        return renderError(res, 500, 'Ocurrió un error mientras se cargaban los detalles del conductor. Por favor, inténtelo de nuevo más tarde.');
-    }
-});
+router.get('/detail/:id', (req, res) => renderDriverPage(res, req.params.id, 'detail', driver => ({
+    pageTittle: `${driver.name} - CarMe`,
+    driver,
+    driverId: driver._id
+})));
 
 // Creates a new driver, or updates an existing one when the form sends driverId
 router.post('/newdriver', upload.single('image'), async (req, res) => {
@@ -318,25 +292,16 @@ router.post('/newdriver', upload.single('image'), async (req, res) => {
 
     try {
         const validationError = await validateDriver(req.body, isEdit, currentID, req.file);
-
         if (validationError) {
-            await removeUploadedFile(req);
-            return res.status(400).json({ error: validationError });
+            return sendJsonError(req, res, 400, validationError);
         }
 
         // When editing, the old image is deleted if it is replaced or removed
-        const removeImage = req.body.removeImage === 'true';
-        let finalImage = req.body.oldImage || null;
-
-        if (req.file) {
-            finalImage = req.file.filename;
-            if (isEdit) {
-                await deleteUploadedImage(req.body.oldImage);
-            }
-        } else if (isEdit && removeImage) {
+        const oldImageDiscarded = isEdit && (Boolean(req.file) || req.body.removeImage === 'true');
+        if (oldImageDiscarded) {
             await deleteUploadedImage(req.body.oldImage);
-            finalImage = null;
         }
+        const keptImage = oldImageDiscarded ? null : (req.body.oldImage || null);
 
         const driverData = {
             name: req.body.DriverName.trim(),
@@ -346,24 +311,20 @@ router.post('/newdriver', upload.single('image'), async (req, res) => {
             experience: parseInt(req.body.experience),
             availableSpots: parseInt(req.body.AvailableSpots),
             availability: req.body.Availability === 'on',
-            image: finalImage
+            image: req.file ? req.file.filename : keptImage
         };
 
+        let driverId = currentID;
         if (isEdit) {
-            driverData.id = currentID;
-            await board.updateDriver(driverData);
-            return res.status(200).json({ redirectUrl: `/detail/${currentID}` });
+            await board.updateDriver({ id: currentID, ...driverData });
+        } else {
+            driverId = (await board.addDriver(driverData)).insertedId.toString();
         }
-
-        const result = await board.addDriver(driverData);
-        return res.status(200).json({ redirectUrl: `/detail/${result.insertedId.toString()}` });
+        return res.status(200).json({ redirectUrl: `/detail/${driverId}` });
 
     } catch (error) {
         console.error('Error processing driver data:', error);
-        await removeUploadedFile(req);
-        return res.status(500).json({
-            error: 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.'
-        });
+        return sendJsonError(req, res, 500, 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.');
     }
 });
 
@@ -372,47 +333,45 @@ router.delete('/driver/:id', async (req, res) => {
     const { id } = req.params;
 
     if (!isValidId(id)) {
-        return res.status(400).json({ error: 'Identificador de conductor no válido.' });
+        return sendJsonError(req, res, 400, 'Identificador de conductor no válido.');
     }
 
     try {
         // mongodb driver v4: findOneAndDelete returns { value: deletedDocument | null }
         const { value: driver } = await board.deleteDriver(id);
-
         if (!driver) {
-            return res.status(404).json({ error: 'Conductor no encontrado.' });
+            return sendJsonError(req, res, 404, 'Conductor no encontrado.');
         }
 
-        // The driver is already deleted: an image cleanup failure is only logged
-        await deleteDriverImages(driver).catch(error => console.error('Error deleting driver images:', error));
+        // Images still used by other drivers are kept
+        const images = new Set([driver.image, ...(driver.trips ?? []).map(trip => trip.image)]);
+        for (const image of images) {
+            await deleteImageIfUnused(image);
+        }
 
         return res.status(200).json({ message: 'Conductor eliminado correctamente.' });
     } catch (error) {
         console.error('Error deleting driver:', error);
-        return res.status(500).json({ error: 'Ha ocurrido un problema y no se ha podido eliminar al conductor.' });
+        return sendJsonError(req, res, 500, 'Ha ocurrido un problema y no se ha podido eliminar al conductor.');
     }
 });
 
 //-------------- Trips ----------------
 
-
-
-// Creates a new trip, or updates an existing one when the form sends tripId
+// Creates a new trip, or updates an existing one when the form sends tripId; returns the saved trip
 router.post('/newtrip', upload.single('tripImage'), async (req, res) => {
     const { driverId, tripId, oldImage } = req.body;
     const isEdit = Boolean(tripId);
 
     try {
-        const driver = await board.getDriver(driverId);
+        const driver = isValidId(driverId) ? await board.getDriver(driverId) : null;
         if (!driver) {
-            await removeUploadedFile(req);
-            return res.status(404).json({ error: 'Conductor no encontrado.' });
+            return sendJsonError(req, res, 404, 'Conductor no encontrado.');
         }
 
         const validationError = validateTrip(req.body, driver, req.file, isEdit, tripId);
         if (validationError) {
-            await removeUploadedFile(req);
-            return res.status(400).json({ error: validationError });
+            return sendJsonError(req, res, 400, validationError);
         }
 
         const trip = {
@@ -426,30 +385,19 @@ router.post('/newtrip', upload.single('tripImage'), async (req, res) => {
         };
 
         if (!isEdit) {
-            const savedTrip = await board.addTrip(driverId, trip);
-            return res.status(201).json({
-                trip: savedTrip,
-                driverId
-            });
-        } else {
-            await board.updateTrip(driverId, tripId, trip);
-
-            // Delete the old image only if a new one was uploaded and nobody else uses it
-            if (req.file && oldImage && oldImage !== req.file.filename) {
-                await deleteImageIfUnused(oldImage).catch(err => console.error('Error deleting old trip image:', err));
-            }
-
-            return res.status(200).json({
-                trip: { _id: tripId, ...trip },
-                driverId
-            });
+            return res.status(201).json({ trip: await board.addTrip(driverId, trip) });
         }
+
+        await board.updateTrip(driverId, tripId, trip);
+        // The old image is deleted only if a new one was uploaded and nobody else uses it
+        if (req.file && oldImage !== req.file.filename) {
+            await deleteImageIfUnused(oldImage);
+        }
+        return res.status(200).json({ trip: { _id: tripId, ...trip } });
+
     } catch (error) {
         console.error('Error processing trip data:', error);
-        await removeUploadedFile(req);
-        return res.status(500).json({
-            error: 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.'
-        });
+        return sendJsonError(req, res, 500, 'Ocurrió un error al procesar la solicitud. Por favor, inténtelo de nuevo más tarde.');
     }
 });
 
@@ -458,33 +406,27 @@ router.delete('/driver/:driverId/trip/:tripId', async (req, res) => {
     const { driverId, tripId } = req.params;
 
     if (!isValidId(driverId) || !isValidId(tripId)) {
-        return res.status(400).json({ error: 'Identificador de conductor o de viaje no válido.' });
+        return sendJsonError(req, res, 400, 'Identificador de conductor o de viaje no válido.');
     }
 
     try {
         const driver = await board.getDriver(driverId);
-        if (!driver) {
-            return res.status(404).json({ error: 'Conductor no encontrado.' });
-        }
-
-        const trip = driver.trips?.find(t => t._id.toString() === tripId);
+        const trip = driver?.trips?.find(t => t._id.toString() === tripId);
         if (!trip) {
-            return res.status(404).json({ error: 'Viaje no encontrado.' });
+            return sendJsonError(req, res, 404, driver ? 'Viaje no encontrado.' : 'Conductor no encontrado.');
         }
 
         const result = await board.deleteTrip(driverId, tripId);
         // Another request may have deleted it after we read the driver
         if (result.modifiedCount === 0) {
-            return res.status(404).json({ error: 'Viaje no encontrado.' });
+            return sendJsonError(req, res, 404, 'Viaje no encontrado.');
         }
 
-        // The trip is already deleted: an image cleanup failure is only logged
-        await deleteImageIfUnused(trip.image).catch(error => console.error('Error deleting trip image:', error));
-
+        await deleteImageIfUnused(trip.image);
         return res.status(200).json({ message: 'Viaje eliminado correctamente.' });
     } catch (error) {
         console.error('Error deleting trip:', error);
-        return res.status(500).json({ error: 'No se ha podido eliminar el viaje.' });
+        return sendJsonError(req, res, 500, 'No se ha podido eliminar el viaje.');
     }
 });
 

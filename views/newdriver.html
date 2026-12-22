@@ -70,15 +70,9 @@
 
                 <div class="mb-3">
                     <label for="image" class="form-label">Foto del conductor:</label>
-                    <input type="file" class="form-control" id="image" name="image" accept="image/*" {{^driver}}required{{/driver}}>
-                    <div class="invalid-feedback"></div>
+                    <!-- data-current-image: client.js shows the current image in the preview and lets the user remove it -->
+                    <input type="file" class="form-control" id="image" name="image" accept="image/*" data-current-image="{{driver.image}}" {{^driver}}required{{/driver}}>
                 </div>
-                {{#driver.image}}
-                    <div class="mt-2 mb-3">
-                        <p>Imagen actual:</p>
-                        <img src="/image/{{driver.image}}" alt="Foto de {{driver.name}}" style="max-width: 200px;">
-                    </div>
-                {{/driver.image}}
 
                 <div class="checkbox-group">
                     <label for="Availability">¿Está disponible?</label>

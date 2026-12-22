@@ -30,7 +30,9 @@
                     <h2 class="text-center mb-3 text-dark">Viajes disponibles</h2>
                     <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" id="trips-list" data-driver-id="{{driver._id}}">
                         {{#driver.trips}}
-                        <div class="col d-flex" data-trip-id="{{_id}}">
+                        <!-- data-* attributes: trip values used by client.js to fill the inline edit form -->
+                        <div class="col d-flex" data-trip-id="{{_id}}" data-title="{{title}}" data-origin="{{origin}}" data-destination="{{destination}}"
+                            data-date-hour="{{dateHour}}" data-price="{{price}}" data-intercommunity="{{#intercommunity}}true{{/intercommunity}}" data-image="{{image}}">
                             <article class="card h-100 w-100 p-4 text-center d-flex flex-column justify-content-between">
                                 <div>
                                     <img src="/image/{{image}}" alt="{{title}}" class="card-img-top rounded mb-3" style="height: 150px; object-fit: cover;">
